@@ -1,0 +1,54 @@
+{
+  "base": "Qwen/Qwen3-ASR-1.7B",
+  "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5",
+  "sha256": "7556002cf12b87d9331714387a942037252e1e0027808dcf910c093d08406266",
+  "seed": 2026,
+  "dtype": "torch.bfloat16",
+  "splits": {
+    "read": {
+      "n": 160,
+      "speakers": 1,
+      "hours": 0.18130333333333334
+    },
+    "conversation": {
+      "n": 95,
+      "speakers": 4,
+      "hours": 0.15126666666666666
+    },
+    "train": {
+      "n": 3369,
+      "speakers": 53,
+      "hours": 3.7072507291666668
+    }
+  },
+  "base_model": {
+    "read": {
+      "wer": 0.2012756909992913,
+      "errors": 284,
+      "words": 1411
+    },
+    "conversation": {
+      "wer": 0.2256867112100965,
+      "errors": 304,
+      "words": 1347
+    }
+  },
+  "training": {
+    "steps": 211,
+    "successful_steps": 211,
+    "trainable_parameters": 720896,
+    "seconds": 1275.772941416
+  },
+  "adapted": {
+    "read": {
+      "wer": 0.1403260099220411,
+      "errors": 198,
+      "words": 1411
+    },
+    "conversation": {
+      "wer": 0.21306607275426875,
+      "errors": 287,
+      "words": 1347
+    }
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "version": "v3_10.9h_99spk_audio_tower_projector",
+  "base": "Qwen/Qwen3-ASR-1.7B",
+  "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5",
+  "sha256": "b5037940e07e9aa158c91201683dc4489bad54ede85cccdd94557b735aa7a054",
+  "seed": 2026,
+  "dtype": "torch.float16",
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "target_modules": "audio_tower\\.(layers\\.\\d+\\.(self_attn\\.(q_proj|k_proj|v_proj|out_proj)|fc[12])|proj[12])",
+  "epochs": 3,
+  "splits": {
+    "read": {
+      "n": 160,
+      "speakers": 1,
+      "hours": 0.1813
+    },
+    "conversation": {
+      "n": 95,
+      "speakers": 4,
+      "hours": 0.1513
+    },
+    "train": {
+      "n": 7677,
+      "speakers": 100,
+      "hours": 10.8827
+    }
+  },
+  "base_model": {
+    "read": {
+      "wer": 0.20198440822111977,
+      "errors": 285,
+      "words": 1411,
+      "nofill_wer": 0.20212765957446807,
+      "nofill_errors": 285,
+      "nofill_words": 1410,
+      "punct_rate": 1.0
+    },
+    "conversation": {
+      "wer": 0.2256867112100965,
+      "errors": 304,
+      "words": 1347,
+      "nofill_wer": 0.18233387358184766,
+      "nofill_errors": 225,
+      "nofill_words": 1234,
+      "punct_rate": 1.0
+    }
+  },
+  "epoch_evals": {
+    "epoch_1": {
+      "read": {
+        "wer": 0.13890857547838412,
+        "errors": 196,
+        "words": 1411,
+        "nofill_wer": 0.13900709219858157,
+        "nofill_errors": 196,
+        "nofill_words": 1410,
+        "punct_rate": 1.0
+      },
+      "conversation": {
+        "wer": 0.2516703786191537,
+        "errors": 339,
+        "words": 1347,
+        "nofill_wer": 0.19611021069692058,
+        "nofill_errors": 242,
+        "nofill_words": 1234,
+        "punct_rate": 1.0
+      },
+      "composite_nofill_wer": 0.17612411922250193
+    },
+    "epoch_2": {
+      "read": {
+        "wer": 0.12119064493267187,
+        "errors": 171,
+        "words": 1411,
+        "nofill_wer": 0.12127659574468085,
+        "nofill_errors": 171,
+        "nofill_words": 1410,
+        "punct_rate": 1.0
+      },
+      "conversation": {
+        "wer": 0.2457312546399406,
+        "errors": 331,
+        "words": 1347,
+        "nofill_wer": 0.18233387358184766,
+        "nofill_errors": 225,
+        "nofill_words": 1234,
+        "punct_rate": 1.0
+      },
+      "composite_nofill_wer": 0.16096382633883927
+    },
+    "epoch_3": {
+      "read": {
+        "wer": 0.11339475549255847,
+        "errors": 160,
+        "words": 1411,
+        "nofill_wer": 0.11347517730496454,
+        "nofill_errors": 160,
+        "nofill_words": 1410,
+        "punct_rate": 1.0
+      },
+      "conversation": {
+        "wer": 0.24721603563474387,
+        "errors": 333,
+        "words": 1347,
+        "nofill_wer": 0.18638573743922204,
+        "nofill_errors": 230,
+        "nofill_words": 1234,
+        "punct_rate": 1.0
+      },
+      "composite_nofill_wer": 0.1608670413922319
+    }
+  },
+  "adapted": {
+    "read": {
+      "wer": 0.11339475549255847,
+      "errors": 160,
+      "words": 1411,
+      "nofill_wer": 0.11347517730496454,
+      "nofill_errors": 160,
+      "nofill_words": 1410,
+      "punct_rate": 1.0
+    },
+    "conversation": {
+      "wer": 0.24721603563474387,
+      "errors": 333,
+      "words": 1347,
+      "nofill_wer": 0.18638573743922204,
+      "nofill_errors": 230,
+      "nofill_words": 1234,
+      "punct_rate": 1.0
+    },
+    "composite_nofill_wer": 0.1608670413922319
+  },
+  "best_epoch": 3,
+  "training": {
+    "steps": 1425,
+    "successful_steps": 1425,
+    "skipped_steps": 0,
+    "trainable_parameters": 7159808,
+    "seconds": 5214.0,
+    "best_epoch": 3
+  }
+}

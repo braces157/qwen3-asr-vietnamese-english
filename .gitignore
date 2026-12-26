@@ -1,0 +1,30 @@
+# Python & environments
+__pycache__/
+*.py[cod]
+.venv/
+.testenv/
+venv/
+
+# Audio, datasets & model weights
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.webm
+*.parquet
+*.zip
+*.safetensors
+*.bin
+*.onnx
+*.pt
+outputs/
+personal/
+models/
+data*/
+
+# Secrets & OS
+.env*
+*.token
+kaggle.json
+.DS_Store
+Thumbs.db

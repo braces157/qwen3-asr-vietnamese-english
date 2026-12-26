@@ -1,0 +1,66 @@
+{
+  "train": {
+    "clips": 7677,
+    "speakers": 100,
+    "hours": 10.8827
+  },
+  "read": {
+    "clips": 160,
+    "speakers": 1,
+    "hours": 0.1813
+  },
+  "conversation": {
+    "clips": 95,
+    "speakers": 4,
+    "hours": 0.1513
+  },
+  "training_sources": {
+    "EdAcc": {
+      "clips": 565,
+      "speakers": 6,
+      "hours": 1.1529
+    },
+    "GMU": {
+      "clips": 156,
+      "speakers": 40,
+      "hours": 0.2621
+    },
+    "L2-ARCTIC": {
+      "clips": 2916,
+      "speakers": 3,
+      "hours": 3.007
+    },
+    "Silencio": {
+      "clips": 70,
+      "speakers": 4,
+      "hours": 0.1258
+    },
+    "Suitcase": {
+      "clips": 16,
+      "speakers": 3,
+      "hours": 0.036
+    },
+    "YouTube-VN-Consensus": {
+      "clips": 2136,
+      "speakers": 21,
+      "hours": 3.478
+    },
+    "YouTube-VN-IELTS": {
+      "clips": 1130,
+      "speakers": 17,
+      "hours": 1.6812
+    },
+    "YouTube-VN-IELTS-Manual": {
+      "clips": 134,
+      "speakers": 3,
+      "hours": 0.264
+    },
+    "YouTube-VN-Manual": {
+      "clips": 554,
+      "speakers": 6,
+      "hours": 0.8756
+    }
+  },
+  "parquet_sha256": "b5037940e07e9aa158c91201683dc4489bad54ede85cccdd94557b735aa7a054",
+  "parquet_bytes": 724853889
+}

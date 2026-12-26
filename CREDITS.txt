@@ -1,0 +1,33 @@
+# Data Sources & Attribution
+
+This LoRA adapter was trained strictly for noncommercial research using English speech spoken by Vietnamese first-language (L1) speakers from the following sources:
+
+1. L2-ARCTIC & Suitcase Corpus
+   Guanlong Zhao et al. (2018), L2-ARCTIC: A Non-Native English Speech Corpus.
+   URL: https://psi.engr.tamu.edu/L2-Arctic-corpus/
+   License: CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)
+   Usage: Vietnamese L1 speakers (HQTV, PNV, THV for training; TLV strictly held out for evaluation), paired with official punctuated CMU ARCTIC prompts and TextGrid story intervals.
+
+2. EdAcc (Edinburgh International Accents of English Corpus)
+   Bell, Klejch, Carmantini et al., The Edinburgh International Accents of English Corpus.
+   DOI: https://doi.org/10.7488/ds/7914
+   License: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+   Usage: Vietnamese L1 conversational recordings (6 speakers for training; 4 speakers strictly held out for evaluation). Event tags and hesitation fillers cleaned; long turns segmented at verified word boundaries.
+
+3. Speech Accent Archive (George Mason University)
+   Steven H. Weinberger, George Mason University Speech Accent Archive.
+   URL: https://accent.gmu.edu/about/
+   License: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+   Usage: 40 Vietnamese L1 speakers, word-aligned against the standard reading passage.
+
+4. Silencio Network — Accents of English
+   Silencio Network (2026), https://huggingface.co/datasets/SilencioNetwork/english-accents-speech
+   License: CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)
+   Usage: Self-reported Vietnamese mother tongue English recordings, dual-verified and segmented.
+
+5. Public Vietnamese-English Talks & IELTS Speaking Mock Tests
+   Dual-ASR-verified segments (requiring word-for-word agreement between captions and an independent Conformer-TDT ASR engine) from 47 public Vietnamese-English talks, IELTS speaking mock tests (Band 4.5–8.5), and developer interviews. No raw audio or transcripts are redistributed in this repository.
+
+Base Model:
+   Qwen/Qwen3-ASR-1.7B (revision 7278e1e70fe206f11671096ffdd38061171dd6e5)
+   https://huggingface.co/Qwen/Qwen3-ASR-1.7B
