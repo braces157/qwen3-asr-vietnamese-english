@@ -29,9 +29,9 @@
   <text x="352" y="96" class="kpi-good">↓ 43.9% errors (285→160)</text>
 
   <rect x="508" y="60" width="228" height="58" rx="6" class="kpi-box"/>
-  <text x="520" y="76" class="kpi-lbl">PUNCTUATION PRESERVED</text>
-  <text x="520" y="97" class="kpi-num">100%</text>
-  <text x="578" y="96" class="kpi-good">Fixed v1 collapse (0%→255/255)</text>
+  <text x="520" y="76" class="kpi-lbl">COMMAS / 100 WORDS</text>
+  <text x="520" y="97" class="kpi-num">5.4 / 3.2</text>
+  <text x="598" y="96" class="kpi-good">Read ok · Conv ↓ (Base 10.4)</text>
 
   <!-- Legend -->
   <rect x="24" y="132" width="10" height="10" rx="2" fill="#58a6ff"/>

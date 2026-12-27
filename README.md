@@ -7,7 +7,7 @@
 
 End-to-end training pipeline, evaluation suite, and local desktop dictation tool for adapting [**Qwen3-ASR-1.7B**](https://huggingface.co/Qwen/Qwen3-ASR-1.7B) to **Vietnamese-accented English** on free Kaggle Tesla T4 GPUs.
 
-By adapting **only the 24-layer audio encoder (`audio_tower`) and multimodal projector (`proj1`, `proj2`)** (`7.16M` trainable parameters, `0.35%` of the model) while keeping the **1.7B Qwen LLM decoder 100% frozen**, v3 cuts read-speech word error rate by **43.9%**, reduces overall word errors by **23.5%**, and preserves **100% punctuation** and technical/coding vocabulary.
+By adapting **only the 24-layer audio encoder (`audio_tower`) and multimodal projector (`proj1`, `proj2`)** (`7.16M` trainable parameters, `0.35%` of the model) while keeping the **1.7B Qwen LLM decoder 100% frozen**, v3 cuts read-speech word error rate by **43.9%**, reduces overall word errors by **23.5%**, and restores terminal punctuation and read-speech commas (`5.4` vs Base `5.8` commas/100w; conversational commas dropped from `10.4 → 3.2`/100w and are being fixed in v4).
 
 ![WER Progression Base to v3](assets/wer_progression.svg)
 
@@ -15,17 +15,17 @@ By adapting **only the 24-layer audio encoder (`audio_tower`) and multimodal pro
 
 ## Key Engineering Findings
 
-| Iteration | Architecture & Data | Read WER *(no fillers)* | Conv WER *(no fillers)* | Overall WER *(2,644 words)* | Punctuation *(Read / Conv)* |
+| Iteration | Architecture & Data | Read WER *(no fillers)* | Conv WER *(no fillers)* | Overall WER *(2,644 words)* | Commas/100w *(Read / Conv)* |
 |---|---|---:|---:|---:|---:|
-| **Base `Qwen3-ASR-1.7B`** | Pretrained baseline | 20.21% (285) | 18.23% (225) | 19.29% (510) | 100% / 100% |
-| **v1** | Top-8 audio + top-8 LLM LoRA (`r=8`, 720K params) · 3.71h / 53 spk | 14.04% (198) | 19.37% (239) | 16.53% (437) | 3% / 0% *(collapsed)* |
-| **v2** | All-24 `audio_tower` + `proj1/2` LoRA (`r=16`, 7.16M params, **frozen LLM**) · 8.94h / 80 spk | 11.56% (163) | 18.96% (234) | 15.02% (397) | **100% / 100%** |
-| **v3 Ep2** | Same arch + native T4 FP16 + heavy-accent IELTS upsampling · **10.88h / 100 spk** | 12.13% (171) | **18.23% (225)** | 14.98% (396) | **100% / 100%** |
-| **v3 Ep3 (Released)** | **10.88h / 100 spk** · 1,425 steps · 89.6 min on T4 | **11.35% (160)** | 18.64% (230) | **14.75% (390)** | **100% / 100%** |
+| **Base `Qwen3-ASR-1.7B`** | Pretrained baseline | 20.21% (285) | 18.23% (225) | 19.29% (510) | 5.8 / 10.4 |
+| **v1** | Top-8 audio + top-8 LLM LoRA (`r=8`, 720K params) · 3.71h / 53 spk | 14.04% (198) | 19.37% (239) | 16.53% (437) | 0.2 / 0.0 *(collapsed)* |
+| **v2** | All-24 `audio_tower` + `proj1/2` LoRA (`r=16`, 7.16M params, **frozen LLM**) · 8.94h / 80 spk | 11.56% (163) | 18.96% (234) | 15.02% (397) | — / 4.6 |
+| **v3 Ep2** | Same arch + native T4 FP16 + heavy-accent IELTS upsampling · **10.88h / 100 spk** | 12.13% (171) | **18.23% (225)** | 14.98% (396) | — |
+| **v3 Ep3 (Released)** | **10.88h / 100 spk** · 1,425 steps · 89.6 min on T4 | **11.35% (160)** | 18.64% (230) | **14.75% (390)** | **5.4 / 3.2** |
 
 ### Why v1 failed on conversational speech — and how v2/v3 fixed it
 1. **Root-cause diagnosis of v1:** Raw WER on v1 appeared to drop on conversational speech (`22.57% → 21.31%`), but filler-free scoring exposed the illusion — once `uh`/`um` tokens were excluded, v1 actually **regressed** (`18.31% → 19.37%`) and collapsed punctuation (`95/95 → 0/95`). Fine-tuning LLM decoder layers on unpunctuated, filler-heavy transcripts shifted output style instead of fixing acoustics.
-2. **Freeze the LLM, expand acoustic capacity 10×:** Moving LoRA (`r=16, alpha=32`) to all 24 `audio_tower` layers (`q/k/v/out_proj`, `fc1`, `fc2`) plus `proj1`/`proj2` (`7.16M` params) while freezing the 28-layer LLM restored **100% punctuation** (`255/255`), eliminated early-EOS truncations, and kept the LLM's programming vocabulary intact.
+2. **Freeze the LLM, expand acoustic capacity 10×:** Moving LoRA (`r=16, alpha=32`) to all 24 `audio_tower` layers (`q/k/v/out_proj`, `fc1`, `fc2`) plus `proj1`/`proj2` (`7.16M` params) while freezing the 28-layer LLM restored terminal punctuation across all 255 clips and read commas (`5.4` vs `5.8`/100w), eliminated early-EOS truncations, and kept the LLM's programming vocabulary intact *(conversational commas still dropped `10.4 → 3.2`/100w due to sparser commas in training targets)*.
 3. **Clean data scaling (`3.71h → 10.88h`, `53 → 100` Vietnamese speakers):**
    - Paired L2-ARCTIC with official human-punctuated CMU ARCTIC prompts.
    - Unlocked full EdAcc training audio by word-aligning and splitting >14s turns, stripping event tags and hesitation fillers while preserving every lexical word.
