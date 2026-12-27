@@ -1,4 +1,4 @@
-"""CLI transcription with Qwen3-ASR-1.7B + Vietnamese & Non-Native English v5 LoRA adapter."""
+"""CLI transcription with Qwen3-ASR-1.7B + Vietnamese & Non-Native English v6 LoRA adapter."""
 import argparse
 import numpy as np
 import soundfile as sf
@@ -8,19 +8,21 @@ from peft import PeftModel
 from qwen_asr import Qwen3ASRModel
 
 DEFAULT_BASE = "Qwen/Qwen3-ASR-1.7B"
-DEFAULT_ADAPTER = "braces157/qwen3-asr-1.7b-vietnamese-english-v5"
+DEFAULT_ADAPTER = "braces157/qwen3-asr-1.7b-vietnamese-english-v6"
 DEFAULT_CONTEXT = (
-    "subagent, subagents, spin up a subagent, delegate, orchestrator, worktree, "
+    "T3 Code, Echo, subagent, subagents, spin up a subagent, delegate, orchestrator, worktree, "
+    "handoff, context window, system prompt, tool call, MCP server, slash command, "
     "investigate the cause, root cause, reproduce, add a feature, refactor, wire up, "
-    "smoke test, regression test, code review, pull request, merge conflict, "
-    "parse, pass, file path, patch, cache, catch, build failed, loading state, "
+    "smoke test, regression test, code review, open a PR, pull request, merge conflict, "
+    "rebase, branch, sidebar, thread, parse, pass, file path, patch, cache, catch, "
+    "build failed, loading state, edge case, race condition, stack trace, rollback, fallback, hotfix, "
     "TypeScript, JavaScript, Python, React, Next.js, Node.js, npm, pnpm, "
-    "GitHub, PostgreSQL, Docker, API, middleware, webhook, async, JSON, SQL, CLI"
+    "GitHub, PostgreSQL, Docker, API, middleware, webhook, async, localhost, JSON, SQL, CLI, endpoint"
 )
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Transcribe English audio with Qwen3-ASR-1.7B + v5 LoRA.")
+    parser = argparse.ArgumentParser(description="Transcribe English audio with Qwen3-ASR-1.7B + v6 LoRA.")
     parser.add_argument("audio", help="Path to input audio file (WAV, FLAC, etc.).")
     parser.add_argument("--base-model", default=DEFAULT_BASE, help="Base model repo or local path.")
     parser.add_argument("--adapter", default=DEFAULT_ADAPTER, help="PEFT adapter repo or local path.")
