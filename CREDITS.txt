@@ -1,33 +1,39 @@
-# Data Sources & Attribution
+# Data Sources & Attribution (v5)
 
-This LoRA adapter was trained strictly for noncommercial research using English speech spoken by Vietnamese first-language (L1) speakers from the following sources:
+This LoRA adapter (`v5_real_only`) was trained strictly for **noncommercial research** on English speech spoken predominantly by Vietnamese first-language (L1) speakers (`84.5%` of real training audio) plus a curated cross-accent EdAcc subset (`15.5%`, 16 non-Vietnamese L1 accents):
 
-1. L2-ARCTIC & Suitcase Corpus
-   Guanlong Zhao et al. (2018), L2-ARCTIC: A Non-Native English Speech Corpus.
+1. **L2-ARCTIC & Suitcase Corpus**
+   Guanlong Zhao et al. (2018), *L2-ARCTIC: A Non-Native English Speech Corpus*.
    URL: https://psi.engr.tamu.edu/L2-Arctic-corpus/
    License: CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)
-   Usage: Vietnamese L1 speakers (HQTV, PNV, THV for training; TLV strictly held out for evaluation), paired with official punctuated CMU ARCTIC prompts and TextGrid story intervals.
+   Usage: Vietnamese L1 speakers (`HQTV`, `PNV`, `THV` for training; `TLV` strictly held out for evaluation), paired with official punctuated CMU ARCTIC prompts and TextGrid story intervals.
 
-2. EdAcc (Edinburgh International Accents of English Corpus)
-   Bell, Klejch, Carmantini et al., The Edinburgh International Accents of English Corpus.
+2. **EdAcc (Edinburgh International Accents of English Corpus)**
+   Bell, Klejch, Carmantini et al., *The Edinburgh International Accents of English Corpus*.
    DOI: https://doi.org/10.7488/ds/7914
    License: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
-   Usage: Vietnamese L1 conversational recordings (6 speakers for training; 4 speakers strictly held out for evaluation). Event tags and hesitation fillers cleaned; long turns segmented at verified word boundaries.
+   Usage:
+   - Vietnamese L1 conversational recordings (6 speakers in training; 4 speakers strictly held out in `test_conv`).
+   - Non-Vietnamese non-native L1 conversational recordings (26 speakers across 16 L1 groups in training; 10 unseen speakers across 10 L1 groups strictly held out in `test_other_accents`).
+   Event tags, hesitation fillers, and verbatim disfluency stumbles normalized; punctuation transferred conservatively via dual-teacher alignment.
 
-3. Speech Accent Archive (George Mason University)
-   Steven H. Weinberger, George Mason University Speech Accent Archive.
+3. **Speech Accent Archive (George Mason University)**
+   Steven H. Weinberger, *George Mason University Speech Accent Archive*.
    URL: https://accent.gmu.edu/about/
    License: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
-   Usage: 40 Vietnamese L1 speakers, word-aligned against the standard reading passage.
+   Usage: Vietnamese L1 speakers aligned against the standard reading passage; 6 full-passage unseen speakers held out in `test_read_multi` with zero Stella passage in training.
 
-4. Silencio Network — Accents of English
+4. **Silencio Network — Accents of English**
    Silencio Network (2026), https://huggingface.co/datasets/SilencioNetwork/english-accents-speech
    License: CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)
-   Usage: Self-reported Vietnamese mother tongue English recordings, dual-verified and segmented.
+   Usage: Self-reported Vietnamese L1 English recordings, verified and split speaker-disjointly across training and `test_read_multi`.
 
-5. Public Vietnamese-English Talks & IELTS Speaking Mock Tests
-   Dual-ASR-verified segments (requiring word-for-word agreement between captions and an independent Conformer-TDT ASR engine) from 47 public Vietnamese-English talks, IELTS speaking mock tests (Band 4.5–8.5), and developer interviews. No raw audio or transcripts are redistributed in this repository.
+5. **Public Vietnamese-English Talks, Band 4.0–8.5 IELTS Mock Tests & Developer Content**
+   Diarized (examiner-filtered), sentence-boundary-segmented, and audited segments from public Vietnamese-English talks, Band 4.0–8.5 IELTS speaking mock tests (including 10 newly harvested Band 4.0–5.5 student sessions), and Vietnamese developer videos. Every suspicious label (503 clips) was manually audited against captions and dual ASR outputs; duplicate video re-uploads and incomplete clauses were removed. No raw audio or transcripts are redistributed in this repository.
 
-Base Model:
-   Qwen/Qwen3-ASR-1.7B (revision 7278e1e70fe206f11671096ffdd38061171dd6e5)
+6. **Synthetic Ablation Note (`VieNeu-TTS v3 Turbo`)**
+   We ran a controlled parallel ablation adding `1,056` (`2.56h`, ~10%/epoch) synthetic coding/agent prompts generated with VieNeu-TTS v3 Turbo (Apache 2.0) cloned strictly from train-only EdAcc speakers + regional Vietnamese presets. Because 10% synthetic TTS degraded real-speech validation (`6.64% → 7.37%`) and aggregate real-speech test WER (`11.57% → 11.97%`), **the released v5 weights contain 0% synthetic speech (`v5_real_only`)**.
+
+**Base Model:**
+   `Qwen/Qwen3-ASR-1.7B` (revision `7278e1e70fe206f11671096ffdd38061171dd6e5`)
    https://huggingface.co/Qwen/Qwen3-ASR-1.7B

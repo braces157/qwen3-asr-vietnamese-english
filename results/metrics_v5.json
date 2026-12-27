@@ -1,0 +1,2778 @@
+{
+  "version": "v5_peer_audit_complete",
+  "base": "Qwen/Qwen3-ASR-1.7B",
+  "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5",
+  "seed": 2026,
+  "teacher_summary": {
+    "audit": {
+      "drop_disagree_test_coding_VN-Tech": 7,
+      "drop_disagree_train_VN-IELTS-LowBand": 12,
+      "drop_disagree_train_VN-IELTS-Student": 39,
+      "drop_disagree_train_VN-TEDx": 13,
+      "drop_disagree_train_VN-Tech": 8,
+      "drop_disagree_val_VN-IELTS-Student": 12,
+      "drop_disagree_val_VN-TEDx": 3,
+      "drop_disagree_val_VN-Tech": 6,
+      "drop_empty_train_VN-IELTS-LowBand": 5,
+      "drop_empty_train_VN-IELTS-Student": 3,
+      "drop_empty_train_VN-TEDx": 1,
+      "drop_frag_test_read_multi_Silencio": 2,
+      "drop_frag_train_EdAcc": 29,
+      "drop_frag_train_EdAcc-OtherL1": 82,
+      "drop_frag_train_Silencio": 6,
+      "drop_frag_train_Suitcase": 3,
+      "drop_incomp_test_coding_VN-Tech": 7,
+      "drop_incomp_train_VN-IELTS-LowBand": 80,
+      "drop_incomp_train_VN-IELTS-Student": 129,
+      "drop_incomp_train_VN-TEDx": 129,
+      "drop_incomp_train_VN-Tech": 59,
+      "drop_incomp_val_VN-IELTS-Student": 21,
+      "drop_incomp_val_VN-TEDx": 3,
+      "drop_nonascii_train_VN-IELTS-LowBand": 3,
+      "drop_nonascii_train_VN-IELTS-Student": 9,
+      "drop_nonascii_train_VN-TEDx": 10,
+      "drop_nonascii_val_VN-Tech": 1,
+      "drop_noterm_train_EdAcc": 3,
+      "drop_noterm_train_EdAcc-OtherL1": 6,
+      "drop_noterm_train_Silencio": 2,
+      "drop_short_train_VN-IELTS-LowBand": 13,
+      "drop_short_train_VN-IELTS-Student": 13,
+      "drop_short_train_VN-TEDx": 10,
+      "drop_short_train_VN-Tech": 2,
+      "kept_audited_train_VN-IELTS-Student": 33,
+      "kept_audited_train_VN-TEDx": 56,
+      "kept_audited_train_VN-Tech": 36,
+      "kept_test_coding_VN-Tech": 36,
+      "kept_test_read_multi_GMU": 6,
+      "kept_test_read_multi_Silencio": 13,
+      "kept_train_EdAcc": 372,
+      "kept_train_EdAcc-OtherL1": 762,
+      "kept_train_GMU": 14,
+      "kept_train_L2-ARCTIC": 2916,
+      "kept_train_Silencio": 18,
+      "kept_train_Suitcase": 12,
+      "kept_train_VN-IELTS-LowBand": 99,
+      "kept_train_VN-IELTS-Student": 336,
+      "kept_train_VN-TEDx": 837,
+      "kept_train_VN-Tech": 179,
+      "kept_train_tts": 1056,
+      "kept_val_GMU": 3,
+      "kept_val_VN-IELTS-Student": 44,
+      "kept_val_VN-TEDx": 38,
+      "kept_val_VN-Tech": 7
+    },
+    "lowband_sent_to_review_pile": 143,
+    "splits": {
+      "test_coding": {
+        "n": 36,
+        "speakers": 2,
+        "hours": 0.1067,
+        "long_15s_plus": 5
+      },
+      "test_conv": {
+        "n": 95,
+        "speakers": 4,
+        "hours": 0.1513,
+        "long_15s_plus": 0
+      },
+      "test_other_accents": {
+        "n": 184,
+        "speakers": 10,
+        "hours": 0.4673,
+        "long_15s_plus": 32
+      },
+      "test_read_multi": {
+        "n": 19,
+        "speakers": 7,
+        "hours": 0.079,
+        "long_15s_plus": 6
+      },
+      "test_read_tlv": {
+        "n": 160,
+        "speakers": 1,
+        "hours": 0.1813,
+        "long_15s_plus": 0
+      },
+      "test_spoken_prompts": {
+        "n": 72,
+        "speakers": 3,
+        "hours": 0.0575,
+        "long_15s_plus": 0
+      },
+      "train": {
+        "n": 5656,
+        "speakers": 90,
+        "hours": 10.3582,
+        "long_15s_plus": 486
+      },
+      "train_tts": {
+        "n": 1056,
+        "speakers": 11,
+        "hours": 2.5626,
+        "long_15s_plus": 113
+      },
+      "val": {
+        "n": 92,
+        "speakers": 10,
+        "hours": 0.3009,
+        "long_15s_plus": 21
+      }
+    },
+    "train_punct_by_src": {
+      "EdAcc": {
+        "words": 4844,
+        "commas_100w": 6.21,
+        "qmarks_100w": 3.41,
+        "periods_100w": 11.19,
+        "commas": 301,
+        "qmarks": 165,
+        "periods": 542
+      },
+      "EdAcc-OtherL1": {
+        "words": 15254,
+        "commas_100w": 7.52,
+        "qmarks_100w": 1.14,
+        "periods_100w": 8.64,
+        "commas": 1147,
+        "qmarks": 174,
+        "periods": 1318
+      },
+      "GMU": {
+        "words": 966,
+        "commas_100w": 4.35,
+        "qmarks_100w": 0.0,
+        "periods_100w": 5.8,
+        "commas": 42,
+        "qmarks": 0,
+        "periods": 56
+      },
+      "L2-ARCTIC": {
+        "words": 25815,
+        "commas_100w": 4.32,
+        "qmarks_100w": 0.0,
+        "periods_100w": 11.28,
+        "commas": 1116,
+        "qmarks": 0,
+        "periods": 2913
+      },
+      "Silencio": {
+        "words": 233,
+        "commas_100w": 4.29,
+        "qmarks_100w": 0.43,
+        "periods_100w": 9.01,
+        "commas": 10,
+        "qmarks": 1,
+        "periods": 21
+      },
+      "Suitcase": {
+        "words": 175,
+        "commas_100w": 9.71,
+        "qmarks_100w": 0.0,
+        "periods_100w": 8.57,
+        "commas": 17,
+        "qmarks": 0,
+        "periods": 15
+      },
+      "VN-IELTS-LowBand": {
+        "words": 2071,
+        "commas_100w": 6.57,
+        "qmarks_100w": 0.43,
+        "periods_100w": 9.66,
+        "commas": 136,
+        "qmarks": 9,
+        "periods": 200
+      },
+      "VN-IELTS-Student": {
+        "words": 7994,
+        "commas_100w": 7.21,
+        "qmarks_100w": 0.36,
+        "periods_100w": 8.38,
+        "commas": 576,
+        "qmarks": 29,
+        "periods": 670
+      },
+      "VN-TEDx": {
+        "words": 25761,
+        "commas_100w": 6.89,
+        "qmarks_100w": 0.74,
+        "periods_100w": 7.37,
+        "commas": 1774,
+        "qmarks": 190,
+        "periods": 1899
+      },
+      "VN-Tech": {
+        "words": 6834,
+        "commas_100w": 7.49,
+        "qmarks_100w": 0.53,
+        "periods_100w": 6.45,
+        "commas": 512,
+        "qmarks": 36,
+        "periods": 441
+      },
+      "VieNeu-TTS-Coding": {
+        "words": 18897,
+        "commas_100w": 2.23,
+        "qmarks_100w": 0.36,
+        "periods_100w": 6.18,
+        "commas": 421,
+        "qmarks": 68,
+        "periods": 1167
+      }
+    }
+  },
+  "base_val": {
+    "forced": {
+      "wer": 0.09872,
+      "nofill_wer": 0.09606,
+      "sym_clean_wer": 0.08367,
+      "sym_errors": 189,
+      "sym_words": 2259,
+      "S": 112,
+      "D": 21,
+      "I": 56,
+      "en_lang_pct": 100.0,
+      "punct": {
+        "words": 2314,
+        "commas_100w": 7.52,
+        "qmarks_100w": 0.65,
+        "periods_100w": 7.82,
+        "commas": 174,
+        "qmarks": 15,
+        "periods": 181
+      },
+      "per_speaker": {
+        "VNTECH-InsigniaVN": 12.45,
+        "YT-5a0UQTVcKaA": 7.47,
+        "YT-6qsDMXYRPjY": 8.61,
+        "YT-90uohPz6RS0": 6.76,
+        "YT-DtXhkyaIoug": 16.79,
+        "YT-VH_n5XR6APk": 13.27,
+        "YT-ovr3hS7LhHo": 5.43,
+        "gmu-vietnamese32": 15.94,
+        "gmu-vietnamese33": 8.7,
+        "gmu-vietnamese34": 1.45
+      }
+    },
+    "auto": {
+      "wer": 0.09872,
+      "nofill_wer": 0.09606,
+      "sym_clean_wer": 0.08367,
+      "sym_errors": 189,
+      "sym_words": 2259,
+      "S": 112,
+      "D": 21,
+      "I": 56,
+      "en_lang_pct": 100.0,
+      "punct": {
+        "words": 2314,
+        "commas_100w": 7.52,
+        "qmarks_100w": 0.65,
+        "periods_100w": 7.82,
+        "commas": 174,
+        "qmarks": 15,
+        "periods": 181
+      },
+      "per_speaker": {
+        "VNTECH-InsigniaVN": 12.45,
+        "YT-5a0UQTVcKaA": 7.47,
+        "YT-6qsDMXYRPjY": 8.61,
+        "YT-90uohPz6RS0": 6.76,
+        "YT-DtXhkyaIoug": 16.79,
+        "YT-VH_n5XR6APk": 13.27,
+        "YT-ovr3hS7LhHo": 5.43,
+        "gmu-vietnamese32": 15.94,
+        "gmu-vietnamese33": 8.7,
+        "gmu-vietnamese34": 1.45
+      }
+    }
+  },
+  "base_test": {
+    "test_read_tlv": {
+      "forced_en": {
+        "wer": 0.20198,
+        "nofill_wer": 0.20213,
+        "sym_clean_wer": 0.199,
+        "sym_errors": 280,
+        "sym_words": 1407,
+        "S": 232,
+        "D": 23,
+        "I": 25,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1407,
+          "commas_100w": 5.83,
+          "qmarks_100w": 0.71,
+          "periods_100w": 12.22,
+          "commas": 82,
+          "qmarks": 10,
+          "periods": 172
+        },
+        "per_speaker": {
+          "TLV": 19.9
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.20411,
+        "nofill_wer": 0.20426,
+        "sym_clean_wer": 0.20114,
+        "sym_errors": 283,
+        "sym_words": 1407,
+        "S": 233,
+        "D": 25,
+        "I": 25,
+        "en_lang_pct": 99.4,
+        "punct": {
+          "words": 1405,
+          "commas_100w": 5.91,
+          "qmarks_100w": 0.71,
+          "periods_100w": 12.31,
+          "commas": 83,
+          "qmarks": 10,
+          "periods": 173
+        },
+        "per_speaker": {
+          "TLV": 20.11
+        }
+      }
+    },
+    "test_read_multi": {
+      "forced_en": {
+        "wer": 0.13251,
+        "nofill_wer": 0.13251,
+        "sym_clean_wer": 0.09717,
+        "sym_errors": 55,
+        "sym_words": 566,
+        "S": 35,
+        "D": 11,
+        "I": 9,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 566,
+          "commas_100w": 5.12,
+          "qmarks_100w": 0.35,
+          "periods_100w": 7.07,
+          "commas": 29,
+          "qmarks": 2,
+          "periods": 40
+        },
+        "per_speaker": {
+          "gmu-vietnamese35": 4.35,
+          "gmu-vietnamese36": 10.14,
+          "gmu-vietnamese37": 0.0,
+          "gmu-vietnamese38": 0.0,
+          "gmu-vietnamese39": 13.04,
+          "gmu-vietnamese40": 27.54,
+          "sil-ENGA_015": 11.18
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.13251,
+        "nofill_wer": 0.13251,
+        "sym_clean_wer": 0.09717,
+        "sym_errors": 55,
+        "sym_words": 566,
+        "S": 35,
+        "D": 11,
+        "I": 9,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 566,
+          "commas_100w": 5.12,
+          "qmarks_100w": 0.35,
+          "periods_100w": 7.07,
+          "commas": 29,
+          "qmarks": 2,
+          "periods": 40
+        },
+        "per_speaker": {
+          "gmu-vietnamese35": 4.35,
+          "gmu-vietnamese36": 10.14,
+          "gmu-vietnamese37": 0.0,
+          "gmu-vietnamese38": 0.0,
+          "gmu-vietnamese39": 13.04,
+          "gmu-vietnamese40": 27.54,
+          "sil-ENGA_015": 11.18
+        }
+      }
+    },
+    "test_conv": {
+      "forced_en": {
+        "wer": 0.22569,
+        "nofill_wer": 0.18233,
+        "sym_clean_wer": 0.18378,
+        "sym_errors": 204,
+        "sym_words": 1110,
+        "S": 89,
+        "D": 87,
+        "I": 28,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1192,
+          "commas_100w": 10.4,
+          "qmarks_100w": 2.85,
+          "periods_100w": 9.4,
+          "commas": 124,
+          "qmarks": 34,
+          "periods": 112
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 27.42,
+          "EDACC-C58-B": 11.03,
+          "EDACC-C67-A": 25.0,
+          "EDACC-C67-B": 11.75
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.22643,
+        "nofill_wer": 0.18314,
+        "sym_clean_wer": 0.18468,
+        "sym_errors": 205,
+        "sym_words": 1110,
+        "S": 88,
+        "D": 89,
+        "I": 28,
+        "en_lang_pct": 98.9,
+        "punct": {
+          "words": 1191,
+          "commas_100w": 10.33,
+          "qmarks_100w": 2.85,
+          "periods_100w": 9.32,
+          "commas": 123,
+          "qmarks": 34,
+          "periods": 111
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 27.74,
+          "EDACC-C58-B": 11.03,
+          "EDACC-C67-A": 25.0,
+          "EDACC-C67-B": 11.75
+        }
+      },
+      "auto_with_hints": {
+        "wer": 0.2242,
+        "nofill_wer": 0.18558,
+        "sym_clean_wer": 0.18649,
+        "sym_errors": 207,
+        "sym_words": 1110,
+        "S": 92,
+        "D": 82,
+        "I": 33,
+        "en_lang_pct": 95.8,
+        "punct": {
+          "words": 1212,
+          "commas_100w": 8.66,
+          "qmarks_100w": 2.81,
+          "periods_100w": 10.23,
+          "commas": 105,
+          "qmarks": 34,
+          "periods": 124
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 28.71,
+          "EDACC-C58-B": 11.03,
+          "EDACC-C67-A": 24.02,
+          "EDACC-C67-B": 12.06
+        },
+        "distractor_false_positives": 0
+      },
+      "auto_padded_tail_05s": {
+        "wer": 0.22791,
+        "nofill_wer": 0.18071,
+        "sym_clean_wer": 0.18378,
+        "sym_errors": 204,
+        "sym_words": 1110,
+        "S": 86,
+        "D": 89,
+        "I": 29,
+        "en_lang_pct": 98.9,
+        "punct": {
+          "words": 1194,
+          "commas_100w": 9.63,
+          "qmarks_100w": 2.85,
+          "periods_100w": 9.21,
+          "commas": 115,
+          "qmarks": 34,
+          "periods": 110
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 27.74,
+          "EDACC-C58-B": 11.03,
+          "EDACC-C67-A": 24.02,
+          "EDACC-C67-B": 12.06
+        }
+      }
+    },
+    "test_coding": {
+      "forced_en": {
+        "wer": 0.1222,
+        "nofill_wer": 0.12108,
+        "sym_clean_wer": 0.08969,
+        "sym_errors": 80,
+        "sym_words": 892,
+        "S": 31,
+        "D": 5,
+        "I": 44,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 946,
+          "commas_100w": 7.4,
+          "qmarks_100w": 0.32,
+          "periods_100w": 6.77,
+          "commas": 70,
+          "qmarks": 3,
+          "periods": 64
+        },
+        "per_speaker": {
+          "VNTECH-FPT-CAIO": 8.67,
+          "VNTECH-TrungVo": 9.2
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.1222,
+        "nofill_wer": 0.12108,
+        "sym_clean_wer": 0.08969,
+        "sym_errors": 80,
+        "sym_words": 892,
+        "S": 31,
+        "D": 5,
+        "I": 44,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 946,
+          "commas_100w": 7.4,
+          "qmarks_100w": 0.32,
+          "periods_100w": 6.77,
+          "commas": 70,
+          "qmarks": 3,
+          "periods": 64
+        },
+        "per_speaker": {
+          "VNTECH-FPT-CAIO": 8.67,
+          "VNTECH-TrungVo": 9.2
+        }
+      },
+      "auto_with_hints": {
+        "wer": 0.13004,
+        "nofill_wer": 0.13004,
+        "sym_clean_wer": 0.09417,
+        "sym_errors": 84,
+        "sym_words": 892,
+        "S": 32,
+        "D": 8,
+        "I": 44,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 949,
+          "commas_100w": 7.17,
+          "qmarks_100w": 0.32,
+          "periods_100w": 6.85,
+          "commas": 68,
+          "qmarks": 3,
+          "periods": 65
+        },
+        "per_speaker": {
+          "VNTECH-FPT-CAIO": 8.67,
+          "VNTECH-TrungVo": 10.0
+        },
+        "distractor_false_positives": 1
+      }
+    },
+    "test_spoken_prompts": {
+      "forced_en": {
+        "wer": 0.08947,
+        "nofill_wer": 0.08947,
+        "sym_clean_wer": 0.08947,
+        "sym_errors": 62,
+        "sym_words": 693,
+        "S": 44,
+        "D": 14,
+        "I": 4,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 682,
+          "commas_100w": 0.73,
+          "qmarks_100w": 0.0,
+          "periods_100w": 13.34,
+          "commas": 5,
+          "qmarks": 0,
+          "periods": 91
+        },
+        "per_speaker": {
+          "SPROMPT-north_m": 7.36,
+          "SPROMPT-south_f": 10.39,
+          "SPROMPT-south_m": 9.09
+        },
+        "keyword_hits": 182,
+        "keyword_total": 216,
+        "keyword_acc_pct": 84.26,
+        "key_pairs": {
+          "build failed": "1/3",
+          "cache": "4/6",
+          "can't": "0/3",
+          "catch": "1/3",
+          "investigate": "3/3",
+          "parse": "3/3",
+          "pass": "3/3",
+          "patch": "3/3",
+          "path": "3/3",
+          "refactor": "3/3",
+          "root cause": "3/3",
+          "subagent": "0/3",
+          "subagents": "3/3"
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.08947,
+        "nofill_wer": 0.08947,
+        "sym_clean_wer": 0.08947,
+        "sym_errors": 62,
+        "sym_words": 693,
+        "S": 44,
+        "D": 14,
+        "I": 4,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 682,
+          "commas_100w": 0.73,
+          "qmarks_100w": 0.0,
+          "periods_100w": 13.34,
+          "commas": 5,
+          "qmarks": 0,
+          "periods": 91
+        },
+        "per_speaker": {
+          "SPROMPT-north_m": 7.36,
+          "SPROMPT-south_f": 10.39,
+          "SPROMPT-south_m": 9.09
+        },
+        "keyword_hits": 182,
+        "keyword_total": 216,
+        "keyword_acc_pct": 84.26,
+        "key_pairs": {
+          "build failed": "1/3",
+          "cache": "4/6",
+          "can't": "0/3",
+          "catch": "1/3",
+          "investigate": "3/3",
+          "parse": "3/3",
+          "pass": "3/3",
+          "patch": "3/3",
+          "path": "3/3",
+          "refactor": "3/3",
+          "root cause": "3/3",
+          "subagent": "0/3",
+          "subagents": "3/3"
+        }
+      },
+      "auto_with_hints": {
+        "wer": 0.05051,
+        "nofill_wer": 0.05051,
+        "sym_clean_wer": 0.05051,
+        "sym_errors": 35,
+        "sym_words": 693,
+        "S": 26,
+        "D": 9,
+        "I": 0,
+        "en_lang_pct": 97.2,
+        "punct": {
+          "words": 684,
+          "commas_100w": 0.58,
+          "qmarks_100w": 0.0,
+          "periods_100w": 13.3,
+          "commas": 4,
+          "qmarks": 0,
+          "periods": 91
+        },
+        "per_speaker": {
+          "SPROMPT-north_m": 3.9,
+          "SPROMPT-south_f": 6.06,
+          "SPROMPT-south_m": 5.19
+        },
+        "keyword_hits": 196,
+        "keyword_total": 216,
+        "keyword_acc_pct": 90.74,
+        "key_pairs": {
+          "build failed": "3/3",
+          "cache": "4/6",
+          "can't": "0/3",
+          "catch": "1/3",
+          "investigate": "3/3",
+          "parse": "0/3",
+          "pass": "3/3",
+          "patch": "3/3",
+          "path": "3/3",
+          "refactor": "2/3",
+          "root cause": "3/3",
+          "subagent": "3/3",
+          "subagents": "3/3"
+        }
+      }
+    },
+    "test_other_accents": {
+      "forced_en": {
+        "wer": 0.14811,
+        "nofill_wer": 0.13879,
+        "sym_clean_wer": 0.10735,
+        "sym_errors": 403,
+        "sym_words": 3754,
+        "S": 183,
+        "D": 174,
+        "I": 46,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 3780,
+          "commas_100w": 8.65,
+          "qmarks_100w": 1.83,
+          "periods_100w": 9.13,
+          "commas": 327,
+          "qmarks": 69,
+          "periods": 345
+        },
+        "per_speaker": {
+          "EDACC-C10-A": 15.02,
+          "EDACC-C11-A": 4.73,
+          "EDACC-C16-A": 14.71,
+          "EDACC-C18-A": 15.0,
+          "EDACC-C23-B": 9.24,
+          "EDACC-C31-B": 16.67,
+          "EDACC-C38-A": 9.88,
+          "EDACC-C40-A": 10.29,
+          "EDACC-C44-A": 4.82,
+          "EDACC-C53-A": 10.44
+        },
+        "per_l1": {
+          "Arabic-MENA": 10.29,
+          "Chinese": 14.71,
+          "French": 15.0,
+          "German-Dutch": 4.73,
+          "Italian-Portuguese": 10.44,
+          "Macedonian": 4.82,
+          "Sinhalese": 15.02,
+          "Slavic-EastEU": 9.88,
+          "South-Asian": 16.67,
+          "Spanish": 9.24
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.14838,
+        "nofill_wer": 0.13879,
+        "sym_clean_wer": 0.10735,
+        "sym_errors": 403,
+        "sym_words": 3754,
+        "S": 185,
+        "D": 172,
+        "I": 46,
+        "en_lang_pct": 99.5,
+        "punct": {
+          "words": 3781,
+          "commas_100w": 8.65,
+          "qmarks_100w": 1.82,
+          "periods_100w": 9.12,
+          "commas": 327,
+          "qmarks": 69,
+          "periods": 345
+        },
+        "per_speaker": {
+          "EDACC-C10-A": 15.02,
+          "EDACC-C11-A": 4.73,
+          "EDACC-C16-A": 14.71,
+          "EDACC-C18-A": 15.0,
+          "EDACC-C23-B": 9.24,
+          "EDACC-C31-B": 16.67,
+          "EDACC-C38-A": 9.88,
+          "EDACC-C40-A": 10.29,
+          "EDACC-C44-A": 4.82,
+          "EDACC-C53-A": 10.44
+        },
+        "per_l1": {
+          "Arabic-MENA": 10.29,
+          "Chinese": 14.71,
+          "French": 15.0,
+          "German-Dutch": 4.73,
+          "Italian-Portuguese": 10.44,
+          "Macedonian": 4.82,
+          "Sinhalese": 15.02,
+          "Slavic-EastEU": 9.88,
+          "South-Asian": 16.67,
+          "Spanish": 9.24
+        }
+      }
+    }
+  },
+  "ablation": {
+    "v5_real_only": {
+      "variant": "v5_real_only",
+      "include_tts": false,
+      "best_epoch": 3,
+      "best_val_obj": 0.0664,
+      "steps": 678,
+      "skipped_steps": 0,
+      "trainable_parameters": 8536064,
+      "seconds": 4314.0,
+      "epoch_vals": {
+        "epoch_1": {
+          "forced": {
+            "wer": 0.07171,
+            "nofill_wer": 0.07171,
+            "sym_clean_wer": 0.06729,
+            "sym_errors": 152,
+            "sym_words": 2259,
+            "S": 94,
+            "D": 16,
+            "I": 42,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2290,
+              "commas_100w": 6.77,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.86,
+              "commas": 155,
+              "qmarks": 15,
+              "periods": 180
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 10.37,
+              "YT-5a0UQTVcKaA": 7.05,
+              "YT-6qsDMXYRPjY": 5.26,
+              "YT-90uohPz6RS0": 5.77,
+              "YT-DtXhkyaIoug": 16.06,
+              "YT-VH_n5XR6APk": 11.5,
+              "YT-ovr3hS7LhHo": 3.78,
+              "gmu-vietnamese32": 8.7,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 0.0
+            }
+          },
+          "auto": {
+            "wer": 0.07216,
+            "nofill_wer": 0.07216,
+            "sym_clean_wer": 0.06773,
+            "sym_errors": 153,
+            "sym_words": 2259,
+            "S": 95,
+            "D": 16,
+            "I": 42,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2290,
+              "commas_100w": 6.72,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.9,
+              "commas": 154,
+              "qmarks": 15,
+              "periods": 181
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 10.37,
+              "YT-5a0UQTVcKaA": 7.05,
+              "YT-6qsDMXYRPjY": 5.26,
+              "YT-90uohPz6RS0": 5.96,
+              "YT-DtXhkyaIoug": 16.06,
+              "YT-VH_n5XR6APk": 11.5,
+              "YT-ovr3hS7LhHo": 3.78,
+              "gmu-vietnamese32": 8.7,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 0.0
+            }
+          },
+          "comma_ratio": 0.894,
+          "val_obj": 0.06753
+        },
+        "epoch_2": {
+          "forced": {
+            "wer": 0.07437,
+            "nofill_wer": 0.07437,
+            "sym_clean_wer": 0.07039,
+            "sym_errors": 159,
+            "sym_words": 2259,
+            "S": 97,
+            "D": 21,
+            "I": 41,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2283,
+              "commas_100w": 6.96,
+              "qmarks_100w": 0.61,
+              "periods_100w": 7.93,
+              "commas": 159,
+              "qmarks": 14,
+              "periods": 181
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 12.45,
+              "YT-5a0UQTVcKaA": 6.22,
+              "YT-6qsDMXYRPjY": 4.78,
+              "YT-90uohPz6RS0": 6.76,
+              "YT-DtXhkyaIoug": 12.41,
+              "YT-VH_n5XR6APk": 13.27,
+              "YT-ovr3hS7LhHo": 3.78,
+              "gmu-vietnamese32": 11.59,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 1.45
+            }
+          },
+          "auto": {
+            "wer": 0.07481,
+            "nofill_wer": 0.07481,
+            "sym_clean_wer": 0.07083,
+            "sym_errors": 160,
+            "sym_words": 2259,
+            "S": 97,
+            "D": 22,
+            "I": 41,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2282,
+              "commas_100w": 6.92,
+              "qmarks_100w": 0.61,
+              "periods_100w": 7.93,
+              "commas": 158,
+              "qmarks": 14,
+              "periods": 181
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 12.45,
+              "YT-5a0UQTVcKaA": 6.22,
+              "YT-6qsDMXYRPjY": 4.78,
+              "YT-90uohPz6RS0": 6.76,
+              "YT-DtXhkyaIoug": 13.14,
+              "YT-VH_n5XR6APk": 13.27,
+              "YT-ovr3hS7LhHo": 3.78,
+              "gmu-vietnamese32": 11.59,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 1.45
+            }
+          },
+          "comma_ratio": 0.92,
+          "val_obj": 0.07063
+        },
+        "epoch_3": {
+          "forced": {
+            "wer": 0.07039,
+            "nofill_wer": 0.07039,
+            "sym_clean_wer": 0.0664,
+            "sym_errors": 150,
+            "sym_words": 2259,
+            "S": 92,
+            "D": 17,
+            "I": 41,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2287,
+              "commas_100w": 6.82,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.83,
+              "commas": 156,
+              "qmarks": 15,
+              "periods": 179
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 12.03,
+              "YT-5a0UQTVcKaA": 6.22,
+              "YT-6qsDMXYRPjY": 4.78,
+              "YT-90uohPz6RS0": 5.96,
+              "YT-DtXhkyaIoug": 10.22,
+              "YT-VH_n5XR6APk": 11.5,
+              "YT-ovr3hS7LhHo": 3.78,
+              "gmu-vietnamese32": 10.14,
+              "gmu-vietnamese33": 11.59,
+              "gmu-vietnamese34": 1.45
+            }
+          },
+          "auto": {
+            "wer": 0.07039,
+            "nofill_wer": 0.07039,
+            "sym_clean_wer": 0.0664,
+            "sym_errors": 150,
+            "sym_words": 2259,
+            "S": 92,
+            "D": 17,
+            "I": 41,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2287,
+              "commas_100w": 6.82,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.83,
+              "commas": 156,
+              "qmarks": 15,
+              "periods": 179
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 12.03,
+              "YT-5a0UQTVcKaA": 6.22,
+              "YT-6qsDMXYRPjY": 4.78,
+              "YT-90uohPz6RS0": 5.96,
+              "YT-DtXhkyaIoug": 10.22,
+              "YT-VH_n5XR6APk": 11.5,
+              "YT-ovr3hS7LhHo": 3.78,
+              "gmu-vietnamese32": 10.14,
+              "gmu-vietnamese33": 11.59,
+              "gmu-vietnamese34": 1.45
+            }
+          },
+          "comma_ratio": 0.907,
+          "val_obj": 0.0664
+        }
+      }
+    },
+    "v5_real_plus_tts": {
+      "variant": "v5_real_plus_tts",
+      "include_tts": true,
+      "best_epoch": 1,
+      "best_val_obj": 0.07368,
+      "steps": 753,
+      "skipped_steps": 0,
+      "trainable_parameters": 8536064,
+      "seconds": 4679.3,
+      "epoch_vals": {
+        "epoch_1": {
+          "forced": {
+            "wer": 0.07791,
+            "nofill_wer": 0.07791,
+            "sym_clean_wer": 0.07393,
+            "sym_errors": 167,
+            "sym_words": 2259,
+            "S": 94,
+            "D": 23,
+            "I": 50,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2290,
+              "commas_100w": 6.77,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.82,
+              "commas": 155,
+              "qmarks": 15,
+              "periods": 179
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 11.2,
+              "YT-5a0UQTVcKaA": 9.96,
+              "YT-6qsDMXYRPjY": 6.7,
+              "YT-90uohPz6RS0": 6.76,
+              "YT-DtXhkyaIoug": 10.95,
+              "YT-VH_n5XR6APk": 14.16,
+              "YT-ovr3hS7LhHo": 3.29,
+              "gmu-vietnamese32": 13.04,
+              "gmu-vietnamese33": 10.14,
+              "gmu-vietnamese34": 1.45
+            }
+          },
+          "auto": {
+            "wer": 0.07747,
+            "nofill_wer": 0.07747,
+            "sym_clean_wer": 0.07348,
+            "sym_errors": 166,
+            "sym_words": 2259,
+            "S": 93,
+            "D": 23,
+            "I": 50,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2290,
+              "commas_100w": 6.77,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.82,
+              "commas": 155,
+              "qmarks": 15,
+              "periods": 179
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 11.2,
+              "YT-5a0UQTVcKaA": 9.96,
+              "YT-6qsDMXYRPjY": 6.22,
+              "YT-90uohPz6RS0": 6.76,
+              "YT-DtXhkyaIoug": 10.95,
+              "YT-VH_n5XR6APk": 14.16,
+              "YT-ovr3hS7LhHo": 3.29,
+              "gmu-vietnamese32": 13.04,
+              "gmu-vietnamese33": 10.14,
+              "gmu-vietnamese34": 1.45
+            }
+          },
+          "comma_ratio": 0.9,
+          "val_obj": 0.07368
+        },
+        "epoch_2": {
+          "forced": {
+            "wer": 0.08189,
+            "nofill_wer": 0.08189,
+            "sym_clean_wer": 0.07791,
+            "sym_errors": 176,
+            "sym_words": 2259,
+            "S": 104,
+            "D": 23,
+            "I": 49,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2289,
+              "commas_100w": 6.64,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.91,
+              "commas": 152,
+              "qmarks": 15,
+              "periods": 181
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 12.86,
+              "YT-5a0UQTVcKaA": 9.13,
+              "YT-6qsDMXYRPjY": 4.31,
+              "YT-90uohPz6RS0": 7.75,
+              "YT-DtXhkyaIoug": 13.14,
+              "YT-VH_n5XR6APk": 15.04,
+              "YT-ovr3hS7LhHo": 4.28,
+              "gmu-vietnamese32": 11.59,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 0.0
+            }
+          },
+          "auto": {
+            "wer": 0.08145,
+            "nofill_wer": 0.08145,
+            "sym_clean_wer": 0.07747,
+            "sym_errors": 175,
+            "sym_words": 2259,
+            "S": 103,
+            "D": 23,
+            "I": 49,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2289,
+              "commas_100w": 6.64,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.91,
+              "commas": 152,
+              "qmarks": 15,
+              "periods": 181
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 12.86,
+              "YT-5a0UQTVcKaA": 9.13,
+              "YT-6qsDMXYRPjY": 4.31,
+              "YT-90uohPz6RS0": 7.75,
+              "YT-DtXhkyaIoug": 13.14,
+              "YT-VH_n5XR6APk": 15.04,
+              "YT-ovr3hS7LhHo": 4.28,
+              "gmu-vietnamese32": 10.14,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 0.0
+            }
+          },
+          "comma_ratio": 0.883,
+          "val_obj": 0.07767
+        },
+        "epoch_3": {
+          "forced": {
+            "wer": 0.0788,
+            "nofill_wer": 0.0788,
+            "sym_clean_wer": 0.07481,
+            "sym_errors": 169,
+            "sym_words": 2259,
+            "S": 101,
+            "D": 22,
+            "I": 46,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2287,
+              "commas_100w": 6.78,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.87,
+              "commas": 155,
+              "qmarks": 15,
+              "periods": 180
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 13.69,
+              "YT-5a0UQTVcKaA": 8.3,
+              "YT-6qsDMXYRPjY": 4.78,
+              "YT-90uohPz6RS0": 7.36,
+              "YT-DtXhkyaIoug": 12.41,
+              "YT-VH_n5XR6APk": 11.5,
+              "YT-ovr3hS7LhHo": 4.11,
+              "gmu-vietnamese32": 11.59,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 0.0
+            }
+          },
+          "auto": {
+            "wer": 0.07924,
+            "nofill_wer": 0.07924,
+            "sym_clean_wer": 0.07525,
+            "sym_errors": 170,
+            "sym_words": 2259,
+            "S": 102,
+            "D": 22,
+            "I": 46,
+            "en_lang_pct": 100.0,
+            "punct": {
+              "words": 2287,
+              "commas_100w": 6.78,
+              "qmarks_100w": 0.66,
+              "periods_100w": 7.87,
+              "commas": 155,
+              "qmarks": 15,
+              "periods": 180
+            },
+            "per_speaker": {
+              "VNTECH-InsigniaVN": 13.69,
+              "YT-5a0UQTVcKaA": 8.3,
+              "YT-6qsDMXYRPjY": 4.78,
+              "YT-90uohPz6RS0": 7.55,
+              "YT-DtXhkyaIoug": 12.41,
+              "YT-VH_n5XR6APk": 11.5,
+              "YT-ovr3hS7LhHo": 4.11,
+              "gmu-vietnamese32": 11.59,
+              "gmu-vietnamese33": 8.7,
+              "gmu-vietnamese34": 0.0
+            }
+          },
+          "comma_ratio": 0.902,
+          "val_obj": 0.07505
+        }
+      }
+    }
+  },
+  "val_selected_winner": "v5_real_only",
+  "winner_test": {
+    "test_read_tlv": {
+      "forced_en": {
+        "wer": 0.13395,
+        "nofill_wer": 0.13404,
+        "sym_clean_wer": 0.12864,
+        "sym_errors": 181,
+        "sym_words": 1407,
+        "S": 142,
+        "D": 18,
+        "I": 21,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1408,
+          "commas_100w": 5.61,
+          "qmarks_100w": 0.57,
+          "periods_100w": 11.36,
+          "commas": 79,
+          "qmarks": 8,
+          "periods": 160
+        },
+        "per_speaker": {
+          "TLV": 12.86
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.13395,
+        "nofill_wer": 0.13404,
+        "sym_clean_wer": 0.12864,
+        "sym_errors": 181,
+        "sym_words": 1407,
+        "S": 142,
+        "D": 18,
+        "I": 21,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1408,
+          "commas_100w": 5.61,
+          "qmarks_100w": 0.57,
+          "periods_100w": 11.36,
+          "commas": 79,
+          "qmarks": 8,
+          "periods": 160
+        },
+        "per_speaker": {
+          "TLV": 12.86
+        }
+      }
+    },
+    "test_read_multi": {
+      "forced_en": {
+        "wer": 0.06537,
+        "nofill_wer": 0.06537,
+        "sym_clean_wer": 0.06537,
+        "sym_errors": 37,
+        "sym_words": 566,
+        "S": 24,
+        "D": 7,
+        "I": 6,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 565,
+          "commas_100w": 5.66,
+          "qmarks_100w": 0.18,
+          "periods_100w": 6.73,
+          "commas": 32,
+          "qmarks": 1,
+          "periods": 38
+        },
+        "per_speaker": {
+          "gmu-vietnamese35": 1.45,
+          "gmu-vietnamese36": 1.45,
+          "gmu-vietnamese37": 0.0,
+          "gmu-vietnamese38": 0.0,
+          "gmu-vietnamese39": 13.04,
+          "gmu-vietnamese40": 23.19,
+          "sil-ENGA_015": 6.58
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.06537,
+        "nofill_wer": 0.06537,
+        "sym_clean_wer": 0.06537,
+        "sym_errors": 37,
+        "sym_words": 566,
+        "S": 24,
+        "D": 7,
+        "I": 6,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 565,
+          "commas_100w": 5.66,
+          "qmarks_100w": 0.18,
+          "periods_100w": 6.73,
+          "commas": 32,
+          "qmarks": 1,
+          "periods": 38
+        },
+        "per_speaker": {
+          "gmu-vietnamese35": 1.45,
+          "gmu-vietnamese36": 1.45,
+          "gmu-vietnamese37": 0.0,
+          "gmu-vietnamese38": 0.0,
+          "gmu-vietnamese39": 13.04,
+          "gmu-vietnamese40": 23.19,
+          "sil-ENGA_015": 6.58
+        }
+      }
+    },
+    "test_conv": {
+      "forced_en": {
+        "wer": 0.31552,
+        "nofill_wer": 0.25851,
+        "sym_clean_wer": 0.18919,
+        "sym_errors": 210,
+        "sym_words": 1110,
+        "S": 77,
+        "D": 102,
+        "I": 31,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1049,
+          "commas_100w": 8.2,
+          "qmarks_100w": 2.96,
+          "periods_100w": 10.58,
+          "commas": 86,
+          "qmarks": 31,
+          "periods": 111
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 26.77,
+          "EDACC-C58-B": 16.37,
+          "EDACC-C67-A": 22.55,
+          "EDACC-C67-B": 11.11
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.31552,
+        "nofill_wer": 0.25851,
+        "sym_clean_wer": 0.18919,
+        "sym_errors": 210,
+        "sym_words": 1110,
+        "S": 77,
+        "D": 102,
+        "I": 31,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1049,
+          "commas_100w": 8.2,
+          "qmarks_100w": 2.96,
+          "periods_100w": 10.58,
+          "commas": 86,
+          "qmarks": 31,
+          "periods": 111
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 26.77,
+          "EDACC-C58-B": 16.37,
+          "EDACC-C67-A": 22.55,
+          "EDACC-C67-B": 11.11
+        }
+      },
+      "auto_with_hints": {
+        "wer": 0.31329,
+        "nofill_wer": 0.25689,
+        "sym_clean_wer": 0.19369,
+        "sym_errors": 215,
+        "sym_words": 1110,
+        "S": 87,
+        "D": 94,
+        "I": 34,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1059,
+          "commas_100w": 7.84,
+          "qmarks_100w": 3.02,
+          "periods_100w": 10.95,
+          "commas": 83,
+          "qmarks": 32,
+          "periods": 116
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 28.06,
+          "EDACC-C58-B": 14.95,
+          "EDACC-C67-A": 22.55,
+          "EDACC-C67-B": 12.7
+        },
+        "distractor_false_positives": 0
+      },
+      "auto_padded_tail_05s": {
+        "wer": 0.31403,
+        "nofill_wer": 0.25608,
+        "sym_clean_wer": 0.18739,
+        "sym_errors": 208,
+        "sym_words": 1110,
+        "S": 85,
+        "D": 94,
+        "I": 29,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 1055,
+          "commas_100w": 8.72,
+          "qmarks_100w": 3.13,
+          "periods_100w": 10.33,
+          "commas": 92,
+          "qmarks": 33,
+          "periods": 109
+        },
+        "per_speaker": {
+          "EDACC-C58-A": 26.45,
+          "EDACC-C58-B": 17.08,
+          "EDACC-C67-A": 21.57,
+          "EDACC-C67-B": 10.79
+        }
+      }
+    },
+    "test_coding": {
+      "forced_en": {
+        "wer": 0.08744,
+        "nofill_wer": 0.08744,
+        "sym_clean_wer": 0.08744,
+        "sym_errors": 78,
+        "sym_words": 892,
+        "S": 37,
+        "D": 6,
+        "I": 35,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 914,
+          "commas_100w": 7.0,
+          "qmarks_100w": 0.33,
+          "periods_100w": 6.89,
+          "commas": 64,
+          "qmarks": 3,
+          "periods": 63
+        },
+        "per_speaker": {
+          "VNTECH-FPT-CAIO": 7.4,
+          "VNTECH-TrungVo": 9.8
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.08744,
+        "nofill_wer": 0.08744,
+        "sym_clean_wer": 0.08744,
+        "sym_errors": 78,
+        "sym_words": 892,
+        "S": 37,
+        "D": 6,
+        "I": 35,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 914,
+          "commas_100w": 7.0,
+          "qmarks_100w": 0.33,
+          "periods_100w": 6.89,
+          "commas": 64,
+          "qmarks": 3,
+          "periods": 63
+        },
+        "per_speaker": {
+          "VNTECH-FPT-CAIO": 7.4,
+          "VNTECH-TrungVo": 9.8
+        }
+      },
+      "auto_with_hints": {
+        "wer": 0.09193,
+        "nofill_wer": 0.09193,
+        "sym_clean_wer": 0.09081,
+        "sym_errors": 81,
+        "sym_words": 892,
+        "S": 38,
+        "D": 10,
+        "I": 33,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 909,
+          "commas_100w": 6.27,
+          "qmarks_100w": 0.33,
+          "periods_100w": 7.15,
+          "commas": 57,
+          "qmarks": 3,
+          "periods": 65
+        },
+        "per_speaker": {
+          "VNTECH-FPT-CAIO": 7.65,
+          "VNTECH-TrungVo": 10.2
+        },
+        "distractor_false_positives": 1
+      }
+    },
+    "test_spoken_prompts": {
+      "forced_en": {
+        "wer": 0.1241,
+        "nofill_wer": 0.1241,
+        "sym_clean_wer": 0.11544,
+        "sym_errors": 80,
+        "sym_words": 693,
+        "S": 63,
+        "D": 13,
+        "I": 4,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 684,
+          "commas_100w": 0.44,
+          "qmarks_100w": 0.0,
+          "periods_100w": 13.3,
+          "commas": 3,
+          "qmarks": 0,
+          "periods": 91
+        },
+        "per_speaker": {
+          "SPROMPT-north_m": 6.49,
+          "SPROMPT-south_f": 18.61,
+          "SPROMPT-south_m": 9.52
+        },
+        "keyword_hits": 164,
+        "keyword_total": 216,
+        "keyword_acc_pct": 75.93,
+        "key_pairs": {
+          "build failed": "0/3",
+          "cache": "3/6",
+          "can't": "0/3",
+          "catch": "1/3",
+          "investigate": "3/3",
+          "parse": "0/3",
+          "pass": "3/3",
+          "patch": "3/3",
+          "path": "2/3",
+          "refactor": "3/3",
+          "root cause": "3/3",
+          "subagent": "1/3",
+          "subagents": "1/3"
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.1241,
+        "nofill_wer": 0.1241,
+        "sym_clean_wer": 0.11544,
+        "sym_errors": 80,
+        "sym_words": 693,
+        "S": 63,
+        "D": 13,
+        "I": 4,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 684,
+          "commas_100w": 0.44,
+          "qmarks_100w": 0.0,
+          "periods_100w": 13.3,
+          "commas": 3,
+          "qmarks": 0,
+          "periods": 91
+        },
+        "per_speaker": {
+          "SPROMPT-north_m": 6.49,
+          "SPROMPT-south_f": 18.61,
+          "SPROMPT-south_m": 9.52
+        },
+        "keyword_hits": 164,
+        "keyword_total": 216,
+        "keyword_acc_pct": 75.93,
+        "key_pairs": {
+          "build failed": "0/3",
+          "cache": "3/6",
+          "can't": "0/3",
+          "catch": "1/3",
+          "investigate": "3/3",
+          "parse": "0/3",
+          "pass": "3/3",
+          "patch": "3/3",
+          "path": "2/3",
+          "refactor": "3/3",
+          "root cause": "3/3",
+          "subagent": "1/3",
+          "subagents": "1/3"
+        }
+      },
+      "auto_with_hints": {
+        "wer": 0.06494,
+        "nofill_wer": 0.06494,
+        "sym_clean_wer": 0.05195,
+        "sym_errors": 36,
+        "sym_words": 693,
+        "S": 26,
+        "D": 9,
+        "I": 1,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 685,
+          "commas_100w": 0.29,
+          "qmarks_100w": 0.0,
+          "periods_100w": 13.43,
+          "commas": 2,
+          "qmarks": 0,
+          "periods": 92
+        },
+        "per_speaker": {
+          "SPROMPT-north_m": 2.6,
+          "SPROMPT-south_f": 7.79,
+          "SPROMPT-south_m": 5.19
+        },
+        "keyword_hits": 195,
+        "keyword_total": 216,
+        "keyword_acc_pct": 90.28,
+        "key_pairs": {
+          "build failed": "3/3",
+          "cache": "4/6",
+          "can't": "0/3",
+          "catch": "1/3",
+          "investigate": "3/3",
+          "parse": "3/3",
+          "pass": "3/3",
+          "patch": "3/3",
+          "path": "3/3",
+          "refactor": "3/3",
+          "root cause": "3/3",
+          "subagent": "3/3",
+          "subagents": "3/3"
+        }
+      }
+    },
+    "test_other_accents": {
+      "forced_en": {
+        "wer": 0.10602,
+        "nofill_wer": 0.10602,
+        "sym_clean_wer": 0.10362,
+        "sym_errors": 389,
+        "sym_words": 3754,
+        "S": 184,
+        "D": 159,
+        "I": 46,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 3647,
+          "commas_100w": 7.62,
+          "qmarks_100w": 1.92,
+          "periods_100w": 8.28,
+          "commas": 278,
+          "qmarks": 70,
+          "periods": 302
+        },
+        "per_speaker": {
+          "EDACC-C10-A": 16.85,
+          "EDACC-C11-A": 5.38,
+          "EDACC-C16-A": 14.71,
+          "EDACC-C18-A": 11.43,
+          "EDACC-C23-B": 8.06,
+          "EDACC-C31-B": 16.1,
+          "EDACC-C38-A": 10.08,
+          "EDACC-C40-A": 10.29,
+          "EDACC-C44-A": 3.61,
+          "EDACC-C53-A": 9.43
+        },
+        "per_l1": {
+          "Arabic-MENA": 10.29,
+          "Chinese": 14.71,
+          "French": 11.43,
+          "German-Dutch": 5.38,
+          "Italian-Portuguese": 9.43,
+          "Macedonian": 3.61,
+          "Sinhalese": 16.85,
+          "Slavic-EastEU": 10.08,
+          "South-Asian": 16.1,
+          "Spanish": 8.06
+        }
+      },
+      "auto_no_hint": {
+        "wer": 0.10575,
+        "nofill_wer": 0.10575,
+        "sym_clean_wer": 0.10336,
+        "sym_errors": 388,
+        "sym_words": 3754,
+        "S": 183,
+        "D": 159,
+        "I": 46,
+        "en_lang_pct": 100.0,
+        "punct": {
+          "words": 3647,
+          "commas_100w": 7.7,
+          "qmarks_100w": 1.89,
+          "periods_100w": 8.28,
+          "commas": 281,
+          "qmarks": 69,
+          "periods": 302
+        },
+        "per_speaker": {
+          "EDACC-C10-A": 16.85,
+          "EDACC-C11-A": 5.38,
+          "EDACC-C16-A": 14.38,
+          "EDACC-C18-A": 11.43,
+          "EDACC-C23-B": 8.06,
+          "EDACC-C31-B": 16.1,
+          "EDACC-C38-A": 10.08,
+          "EDACC-C40-A": 10.29,
+          "EDACC-C44-A": 3.61,
+          "EDACC-C53-A": 9.43
+        },
+        "per_l1": {
+          "Arabic-MENA": 10.29,
+          "Chinese": 14.38,
+          "French": 11.43,
+          "German-Dutch": 5.38,
+          "Italian-Portuguese": 9.43,
+          "Macedonian": 3.61,
+          "Sinhalese": 16.85,
+          "Slavic-EastEU": 10.08,
+          "South-Asian": 16.1,
+          "Spanish": 8.06
+        }
+      }
+    }
+  },
+  "all_variant_tests": {
+    "v5_real_only": {
+      "test_read_tlv": {
+        "forced_en": {
+          "wer": 0.13395,
+          "nofill_wer": 0.13404,
+          "sym_clean_wer": 0.12864,
+          "sym_errors": 181,
+          "sym_words": 1407,
+          "S": 142,
+          "D": 18,
+          "I": 21,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1408,
+            "commas_100w": 5.61,
+            "qmarks_100w": 0.57,
+            "periods_100w": 11.36,
+            "commas": 79,
+            "qmarks": 8,
+            "periods": 160
+          },
+          "per_speaker": {
+            "TLV": 12.86
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.13395,
+          "nofill_wer": 0.13404,
+          "sym_clean_wer": 0.12864,
+          "sym_errors": 181,
+          "sym_words": 1407,
+          "S": 142,
+          "D": 18,
+          "I": 21,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1408,
+            "commas_100w": 5.61,
+            "qmarks_100w": 0.57,
+            "periods_100w": 11.36,
+            "commas": 79,
+            "qmarks": 8,
+            "periods": 160
+          },
+          "per_speaker": {
+            "TLV": 12.86
+          }
+        }
+      },
+      "test_read_multi": {
+        "forced_en": {
+          "wer": 0.06537,
+          "nofill_wer": 0.06537,
+          "sym_clean_wer": 0.06537,
+          "sym_errors": 37,
+          "sym_words": 566,
+          "S": 24,
+          "D": 7,
+          "I": 6,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 565,
+            "commas_100w": 5.66,
+            "qmarks_100w": 0.18,
+            "periods_100w": 6.73,
+            "commas": 32,
+            "qmarks": 1,
+            "periods": 38
+          },
+          "per_speaker": {
+            "gmu-vietnamese35": 1.45,
+            "gmu-vietnamese36": 1.45,
+            "gmu-vietnamese37": 0.0,
+            "gmu-vietnamese38": 0.0,
+            "gmu-vietnamese39": 13.04,
+            "gmu-vietnamese40": 23.19,
+            "sil-ENGA_015": 6.58
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.06537,
+          "nofill_wer": 0.06537,
+          "sym_clean_wer": 0.06537,
+          "sym_errors": 37,
+          "sym_words": 566,
+          "S": 24,
+          "D": 7,
+          "I": 6,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 565,
+            "commas_100w": 5.66,
+            "qmarks_100w": 0.18,
+            "periods_100w": 6.73,
+            "commas": 32,
+            "qmarks": 1,
+            "periods": 38
+          },
+          "per_speaker": {
+            "gmu-vietnamese35": 1.45,
+            "gmu-vietnamese36": 1.45,
+            "gmu-vietnamese37": 0.0,
+            "gmu-vietnamese38": 0.0,
+            "gmu-vietnamese39": 13.04,
+            "gmu-vietnamese40": 23.19,
+            "sil-ENGA_015": 6.58
+          }
+        }
+      },
+      "test_conv": {
+        "forced_en": {
+          "wer": 0.31552,
+          "nofill_wer": 0.25851,
+          "sym_clean_wer": 0.18919,
+          "sym_errors": 210,
+          "sym_words": 1110,
+          "S": 77,
+          "D": 102,
+          "I": 31,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1049,
+            "commas_100w": 8.2,
+            "qmarks_100w": 2.96,
+            "periods_100w": 10.58,
+            "commas": 86,
+            "qmarks": 31,
+            "periods": 111
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 26.77,
+            "EDACC-C58-B": 16.37,
+            "EDACC-C67-A": 22.55,
+            "EDACC-C67-B": 11.11
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.31552,
+          "nofill_wer": 0.25851,
+          "sym_clean_wer": 0.18919,
+          "sym_errors": 210,
+          "sym_words": 1110,
+          "S": 77,
+          "D": 102,
+          "I": 31,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1049,
+            "commas_100w": 8.2,
+            "qmarks_100w": 2.96,
+            "periods_100w": 10.58,
+            "commas": 86,
+            "qmarks": 31,
+            "periods": 111
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 26.77,
+            "EDACC-C58-B": 16.37,
+            "EDACC-C67-A": 22.55,
+            "EDACC-C67-B": 11.11
+          }
+        },
+        "auto_with_hints": {
+          "wer": 0.31329,
+          "nofill_wer": 0.25689,
+          "sym_clean_wer": 0.19369,
+          "sym_errors": 215,
+          "sym_words": 1110,
+          "S": 87,
+          "D": 94,
+          "I": 34,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1059,
+            "commas_100w": 7.84,
+            "qmarks_100w": 3.02,
+            "periods_100w": 10.95,
+            "commas": 83,
+            "qmarks": 32,
+            "periods": 116
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 28.06,
+            "EDACC-C58-B": 14.95,
+            "EDACC-C67-A": 22.55,
+            "EDACC-C67-B": 12.7
+          },
+          "distractor_false_positives": 0
+        },
+        "auto_padded_tail_05s": {
+          "wer": 0.31403,
+          "nofill_wer": 0.25608,
+          "sym_clean_wer": 0.18739,
+          "sym_errors": 208,
+          "sym_words": 1110,
+          "S": 85,
+          "D": 94,
+          "I": 29,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1055,
+            "commas_100w": 8.72,
+            "qmarks_100w": 3.13,
+            "periods_100w": 10.33,
+            "commas": 92,
+            "qmarks": 33,
+            "periods": 109
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 26.45,
+            "EDACC-C58-B": 17.08,
+            "EDACC-C67-A": 21.57,
+            "EDACC-C67-B": 10.79
+          }
+        }
+      },
+      "test_coding": {
+        "forced_en": {
+          "wer": 0.08744,
+          "nofill_wer": 0.08744,
+          "sym_clean_wer": 0.08744,
+          "sym_errors": 78,
+          "sym_words": 892,
+          "S": 37,
+          "D": 6,
+          "I": 35,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 914,
+            "commas_100w": 7.0,
+            "qmarks_100w": 0.33,
+            "periods_100w": 6.89,
+            "commas": 64,
+            "qmarks": 3,
+            "periods": 63
+          },
+          "per_speaker": {
+            "VNTECH-FPT-CAIO": 7.4,
+            "VNTECH-TrungVo": 9.8
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.08744,
+          "nofill_wer": 0.08744,
+          "sym_clean_wer": 0.08744,
+          "sym_errors": 78,
+          "sym_words": 892,
+          "S": 37,
+          "D": 6,
+          "I": 35,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 914,
+            "commas_100w": 7.0,
+            "qmarks_100w": 0.33,
+            "periods_100w": 6.89,
+            "commas": 64,
+            "qmarks": 3,
+            "periods": 63
+          },
+          "per_speaker": {
+            "VNTECH-FPT-CAIO": 7.4,
+            "VNTECH-TrungVo": 9.8
+          }
+        },
+        "auto_with_hints": {
+          "wer": 0.09193,
+          "nofill_wer": 0.09193,
+          "sym_clean_wer": 0.09081,
+          "sym_errors": 81,
+          "sym_words": 892,
+          "S": 38,
+          "D": 10,
+          "I": 33,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 909,
+            "commas_100w": 6.27,
+            "qmarks_100w": 0.33,
+            "periods_100w": 7.15,
+            "commas": 57,
+            "qmarks": 3,
+            "periods": 65
+          },
+          "per_speaker": {
+            "VNTECH-FPT-CAIO": 7.65,
+            "VNTECH-TrungVo": 10.2
+          },
+          "distractor_false_positives": 1
+        }
+      },
+      "test_spoken_prompts": {
+        "forced_en": {
+          "wer": 0.1241,
+          "nofill_wer": 0.1241,
+          "sym_clean_wer": 0.11544,
+          "sym_errors": 80,
+          "sym_words": 693,
+          "S": 63,
+          "D": 13,
+          "I": 4,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 684,
+            "commas_100w": 0.44,
+            "qmarks_100w": 0.0,
+            "periods_100w": 13.3,
+            "commas": 3,
+            "qmarks": 0,
+            "periods": 91
+          },
+          "per_speaker": {
+            "SPROMPT-north_m": 6.49,
+            "SPROMPT-south_f": 18.61,
+            "SPROMPT-south_m": 9.52
+          },
+          "keyword_hits": 164,
+          "keyword_total": 216,
+          "keyword_acc_pct": 75.93,
+          "key_pairs": {
+            "build failed": "0/3",
+            "cache": "3/6",
+            "can't": "0/3",
+            "catch": "1/3",
+            "investigate": "3/3",
+            "parse": "0/3",
+            "pass": "3/3",
+            "patch": "3/3",
+            "path": "2/3",
+            "refactor": "3/3",
+            "root cause": "3/3",
+            "subagent": "1/3",
+            "subagents": "1/3"
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.1241,
+          "nofill_wer": 0.1241,
+          "sym_clean_wer": 0.11544,
+          "sym_errors": 80,
+          "sym_words": 693,
+          "S": 63,
+          "D": 13,
+          "I": 4,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 684,
+            "commas_100w": 0.44,
+            "qmarks_100w": 0.0,
+            "periods_100w": 13.3,
+            "commas": 3,
+            "qmarks": 0,
+            "periods": 91
+          },
+          "per_speaker": {
+            "SPROMPT-north_m": 6.49,
+            "SPROMPT-south_f": 18.61,
+            "SPROMPT-south_m": 9.52
+          },
+          "keyword_hits": 164,
+          "keyword_total": 216,
+          "keyword_acc_pct": 75.93,
+          "key_pairs": {
+            "build failed": "0/3",
+            "cache": "3/6",
+            "can't": "0/3",
+            "catch": "1/3",
+            "investigate": "3/3",
+            "parse": "0/3",
+            "pass": "3/3",
+            "patch": "3/3",
+            "path": "2/3",
+            "refactor": "3/3",
+            "root cause": "3/3",
+            "subagent": "1/3",
+            "subagents": "1/3"
+          }
+        },
+        "auto_with_hints": {
+          "wer": 0.06494,
+          "nofill_wer": 0.06494,
+          "sym_clean_wer": 0.05195,
+          "sym_errors": 36,
+          "sym_words": 693,
+          "S": 26,
+          "D": 9,
+          "I": 1,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 685,
+            "commas_100w": 0.29,
+            "qmarks_100w": 0.0,
+            "periods_100w": 13.43,
+            "commas": 2,
+            "qmarks": 0,
+            "periods": 92
+          },
+          "per_speaker": {
+            "SPROMPT-north_m": 2.6,
+            "SPROMPT-south_f": 7.79,
+            "SPROMPT-south_m": 5.19
+          },
+          "keyword_hits": 195,
+          "keyword_total": 216,
+          "keyword_acc_pct": 90.28,
+          "key_pairs": {
+            "build failed": "3/3",
+            "cache": "4/6",
+            "can't": "0/3",
+            "catch": "1/3",
+            "investigate": "3/3",
+            "parse": "3/3",
+            "pass": "3/3",
+            "patch": "3/3",
+            "path": "3/3",
+            "refactor": "3/3",
+            "root cause": "3/3",
+            "subagent": "3/3",
+            "subagents": "3/3"
+          }
+        }
+      },
+      "test_other_accents": {
+        "forced_en": {
+          "wer": 0.10602,
+          "nofill_wer": 0.10602,
+          "sym_clean_wer": 0.10362,
+          "sym_errors": 389,
+          "sym_words": 3754,
+          "S": 184,
+          "D": 159,
+          "I": 46,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 3647,
+            "commas_100w": 7.62,
+            "qmarks_100w": 1.92,
+            "periods_100w": 8.28,
+            "commas": 278,
+            "qmarks": 70,
+            "periods": 302
+          },
+          "per_speaker": {
+            "EDACC-C10-A": 16.85,
+            "EDACC-C11-A": 5.38,
+            "EDACC-C16-A": 14.71,
+            "EDACC-C18-A": 11.43,
+            "EDACC-C23-B": 8.06,
+            "EDACC-C31-B": 16.1,
+            "EDACC-C38-A": 10.08,
+            "EDACC-C40-A": 10.29,
+            "EDACC-C44-A": 3.61,
+            "EDACC-C53-A": 9.43
+          },
+          "per_l1": {
+            "Arabic-MENA": 10.29,
+            "Chinese": 14.71,
+            "French": 11.43,
+            "German-Dutch": 5.38,
+            "Italian-Portuguese": 9.43,
+            "Macedonian": 3.61,
+            "Sinhalese": 16.85,
+            "Slavic-EastEU": 10.08,
+            "South-Asian": 16.1,
+            "Spanish": 8.06
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.10575,
+          "nofill_wer": 0.10575,
+          "sym_clean_wer": 0.10336,
+          "sym_errors": 388,
+          "sym_words": 3754,
+          "S": 183,
+          "D": 159,
+          "I": 46,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 3647,
+            "commas_100w": 7.7,
+            "qmarks_100w": 1.89,
+            "periods_100w": 8.28,
+            "commas": 281,
+            "qmarks": 69,
+            "periods": 302
+          },
+          "per_speaker": {
+            "EDACC-C10-A": 16.85,
+            "EDACC-C11-A": 5.38,
+            "EDACC-C16-A": 14.38,
+            "EDACC-C18-A": 11.43,
+            "EDACC-C23-B": 8.06,
+            "EDACC-C31-B": 16.1,
+            "EDACC-C38-A": 10.08,
+            "EDACC-C40-A": 10.29,
+            "EDACC-C44-A": 3.61,
+            "EDACC-C53-A": 9.43
+          },
+          "per_l1": {
+            "Arabic-MENA": 10.29,
+            "Chinese": 14.38,
+            "French": 11.43,
+            "German-Dutch": 5.38,
+            "Italian-Portuguese": 9.43,
+            "Macedonian": 3.61,
+            "Sinhalese": 16.85,
+            "Slavic-EastEU": 10.08,
+            "South-Asian": 16.1,
+            "Spanish": 8.06
+          }
+        }
+      }
+    },
+    "v5_real_plus_tts": {
+      "test_read_tlv": {
+        "forced_en": {
+          "wer": 0.14103,
+          "nofill_wer": 0.14113,
+          "sym_clean_wer": 0.13646,
+          "sym_errors": 192,
+          "sym_words": 1407,
+          "S": 154,
+          "D": 19,
+          "I": 19,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1405,
+            "commas_100w": 4.77,
+            "qmarks_100w": 0.78,
+            "periods_100w": 11.67,
+            "commas": 67,
+            "qmarks": 11,
+            "periods": 164
+          },
+          "per_speaker": {
+            "TLV": 13.65
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.14033,
+          "nofill_wer": 0.14043,
+          "sym_clean_wer": 0.13575,
+          "sym_errors": 191,
+          "sym_words": 1407,
+          "S": 153,
+          "D": 19,
+          "I": 19,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1405,
+            "commas_100w": 4.77,
+            "qmarks_100w": 0.78,
+            "periods_100w": 11.67,
+            "commas": 67,
+            "qmarks": 11,
+            "periods": 164
+          },
+          "per_speaker": {
+            "TLV": 13.57
+          }
+        }
+      },
+      "test_read_multi": {
+        "forced_en": {
+          "wer": 0.08127,
+          "nofill_wer": 0.08127,
+          "sym_clean_wer": 0.08127,
+          "sym_errors": 46,
+          "sym_words": 566,
+          "S": 29,
+          "D": 7,
+          "I": 10,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 569,
+            "commas_100w": 5.1,
+            "qmarks_100w": 0.18,
+            "periods_100w": 7.03,
+            "commas": 29,
+            "qmarks": 1,
+            "periods": 40
+          },
+          "per_speaker": {
+            "gmu-vietnamese35": 2.9,
+            "gmu-vietnamese36": 7.25,
+            "gmu-vietnamese37": 0.0,
+            "gmu-vietnamese38": 0.0,
+            "gmu-vietnamese39": 10.14,
+            "gmu-vietnamese40": 30.43,
+            "sil-ENGA_015": 7.24
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.08127,
+          "nofill_wer": 0.08127,
+          "sym_clean_wer": 0.08127,
+          "sym_errors": 46,
+          "sym_words": 566,
+          "S": 29,
+          "D": 7,
+          "I": 10,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 569,
+            "commas_100w": 5.1,
+            "qmarks_100w": 0.18,
+            "periods_100w": 7.03,
+            "commas": 29,
+            "qmarks": 1,
+            "periods": 40
+          },
+          "per_speaker": {
+            "gmu-vietnamese35": 2.9,
+            "gmu-vietnamese36": 7.25,
+            "gmu-vietnamese37": 0.0,
+            "gmu-vietnamese38": 0.0,
+            "gmu-vietnamese39": 10.14,
+            "gmu-vietnamese40": 30.43,
+            "sil-ENGA_015": 7.24
+          }
+        }
+      },
+      "test_conv": {
+        "forced_en": {
+          "wer": 0.3118,
+          "nofill_wer": 0.25365,
+          "sym_clean_wer": 0.18739,
+          "sym_errors": 208,
+          "sym_words": 1110,
+          "S": 84,
+          "D": 95,
+          "I": 29,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 1056,
+            "commas_100w": 8.81,
+            "qmarks_100w": 2.84,
+            "periods_100w": 10.13,
+            "commas": 93,
+            "qmarks": 30,
+            "periods": 107
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 28.39,
+            "EDACC-C58-B": 14.59,
+            "EDACC-C67-A": 22.55,
+            "EDACC-C67-B": 10.48
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.31255,
+          "nofill_wer": 0.25446,
+          "sym_clean_wer": 0.18829,
+          "sym_errors": 209,
+          "sym_words": 1110,
+          "S": 82,
+          "D": 98,
+          "I": 29,
+          "en_lang_pct": 98.9,
+          "punct": {
+            "words": 1054,
+            "commas_100w": 8.73,
+            "qmarks_100w": 2.85,
+            "periods_100w": 10.06,
+            "commas": 92,
+            "qmarks": 30,
+            "periods": 106
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 28.71,
+            "EDACC-C58-B": 14.59,
+            "EDACC-C67-A": 22.55,
+            "EDACC-C67-B": 10.48
+          }
+        },
+        "auto_with_hints": {
+          "wer": 0.30215,
+          "nofill_wer": 0.24473,
+          "sym_clean_wer": 0.18739,
+          "sym_errors": 208,
+          "sym_words": 1110,
+          "S": 90,
+          "D": 85,
+          "I": 33,
+          "en_lang_pct": 98.9,
+          "punct": {
+            "words": 1079,
+            "commas_100w": 7.69,
+            "qmarks_100w": 2.97,
+            "periods_100w": 11.03,
+            "commas": 83,
+            "qmarks": 32,
+            "periods": 119
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 28.06,
+            "EDACC-C58-B": 14.23,
+            "EDACC-C67-A": 21.08,
+            "EDACC-C67-B": 12.06
+          },
+          "distractor_false_positives": 0
+        },
+        "auto_padded_tail_05s": {
+          "wer": 0.30735,
+          "nofill_wer": 0.24878,
+          "sym_clean_wer": 0.19099,
+          "sym_errors": 212,
+          "sym_words": 1110,
+          "S": 76,
+          "D": 103,
+          "I": 33,
+          "en_lang_pct": 98.9,
+          "punct": {
+            "words": 1058,
+            "commas_100w": 8.13,
+            "qmarks_100w": 3.02,
+            "periods_100w": 10.11,
+            "commas": 86,
+            "qmarks": 32,
+            "periods": 107
+          },
+          "per_speaker": {
+            "EDACC-C58-A": 28.39,
+            "EDACC-C58-B": 13.88,
+            "EDACC-C67-A": 23.04,
+            "EDACC-C67-B": 12.06
+          }
+        }
+      },
+      "test_coding": {
+        "forced_en": {
+          "wer": 0.07511,
+          "nofill_wer": 0.07511,
+          "sym_clean_wer": 0.07399,
+          "sym_errors": 66,
+          "sym_words": 892,
+          "S": 29,
+          "D": 9,
+          "I": 28,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 904,
+            "commas_100w": 5.97,
+            "qmarks_100w": 0.22,
+            "periods_100w": 7.08,
+            "commas": 54,
+            "qmarks": 2,
+            "periods": 64
+          },
+          "per_speaker": {
+            "VNTECH-FPT-CAIO": 6.89,
+            "VNTECH-TrungVo": 7.8
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.07511,
+          "nofill_wer": 0.07511,
+          "sym_clean_wer": 0.07399,
+          "sym_errors": 66,
+          "sym_words": 892,
+          "S": 29,
+          "D": 9,
+          "I": 28,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 904,
+            "commas_100w": 5.97,
+            "qmarks_100w": 0.22,
+            "periods_100w": 7.08,
+            "commas": 54,
+            "qmarks": 2,
+            "periods": 64
+          },
+          "per_speaker": {
+            "VNTECH-FPT-CAIO": 6.89,
+            "VNTECH-TrungVo": 7.8
+          }
+        },
+        "auto_with_hints": {
+          "wer": 0.08969,
+          "nofill_wer": 0.08969,
+          "sym_clean_wer": 0.08857,
+          "sym_errors": 79,
+          "sym_words": 892,
+          "S": 33,
+          "D": 17,
+          "I": 29,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 899,
+            "commas_100w": 6.12,
+            "qmarks_100w": 0.33,
+            "periods_100w": 7.12,
+            "commas": 55,
+            "qmarks": 3,
+            "periods": 64
+          },
+          "per_speaker": {
+            "VNTECH-FPT-CAIO": 7.4,
+            "VNTECH-TrungVo": 10.0
+          },
+          "distractor_false_positives": 3
+        }
+      },
+      "test_spoken_prompts": {
+        "forced_en": {
+          "wer": 0.05483,
+          "nofill_wer": 0.05483,
+          "sym_clean_wer": 0.05339,
+          "sym_errors": 37,
+          "sym_words": 693,
+          "S": 27,
+          "D": 8,
+          "I": 2,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 686,
+            "commas_100w": 0.29,
+            "qmarks_100w": 0.0,
+            "periods_100w": 13.27,
+            "commas": 2,
+            "qmarks": 0,
+            "periods": 91
+          },
+          "per_speaker": {
+            "SPROMPT-north_m": 3.46,
+            "SPROMPT-south_f": 6.06,
+            "SPROMPT-south_m": 6.49
+          },
+          "keyword_hits": 194,
+          "keyword_total": 216,
+          "keyword_acc_pct": 89.81,
+          "key_pairs": {
+            "build failed": "1/3",
+            "cache": "4/6",
+            "can't": "0/3",
+            "catch": "1/3",
+            "investigate": "3/3",
+            "parse": "3/3",
+            "pass": "3/3",
+            "patch": "3/3",
+            "path": "3/3",
+            "refactor": "3/3",
+            "root cause": "3/3",
+            "subagent": "1/3",
+            "subagents": "3/3"
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.05483,
+          "nofill_wer": 0.05483,
+          "sym_clean_wer": 0.05339,
+          "sym_errors": 37,
+          "sym_words": 693,
+          "S": 27,
+          "D": 8,
+          "I": 2,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 686,
+            "commas_100w": 0.29,
+            "qmarks_100w": 0.0,
+            "periods_100w": 13.27,
+            "commas": 2,
+            "qmarks": 0,
+            "periods": 91
+          },
+          "per_speaker": {
+            "SPROMPT-north_m": 3.46,
+            "SPROMPT-south_f": 6.06,
+            "SPROMPT-south_m": 6.49
+          },
+          "keyword_hits": 194,
+          "keyword_total": 216,
+          "keyword_acc_pct": 89.81,
+          "key_pairs": {
+            "build failed": "1/3",
+            "cache": "4/6",
+            "can't": "0/3",
+            "catch": "1/3",
+            "investigate": "3/3",
+            "parse": "3/3",
+            "pass": "3/3",
+            "patch": "3/3",
+            "path": "3/3",
+            "refactor": "3/3",
+            "root cause": "3/3",
+            "subagent": "1/3",
+            "subagents": "3/3"
+          }
+        },
+        "auto_with_hints": {
+          "wer": 0.04329,
+          "nofill_wer": 0.04329,
+          "sym_clean_wer": 0.0404,
+          "sym_errors": 28,
+          "sym_words": 693,
+          "S": 19,
+          "D": 8,
+          "I": 1,
+          "en_lang_pct": 98.6,
+          "punct": {
+            "words": 686,
+            "commas_100w": 0.29,
+            "qmarks_100w": 0.0,
+            "periods_100w": 13.27,
+            "commas": 2,
+            "qmarks": 0,
+            "periods": 91
+          },
+          "per_speaker": {
+            "SPROMPT-north_m": 3.03,
+            "SPROMPT-south_f": 3.9,
+            "SPROMPT-south_m": 5.19
+          },
+          "keyword_hits": 199,
+          "keyword_total": 216,
+          "keyword_acc_pct": 92.13,
+          "key_pairs": {
+            "build failed": "3/3",
+            "cache": "4/6",
+            "can't": "1/3",
+            "catch": "1/3",
+            "investigate": "3/3",
+            "parse": "2/3",
+            "pass": "3/3",
+            "patch": "3/3",
+            "path": "3/3",
+            "refactor": "3/3",
+            "root cause": "3/3",
+            "subagent": "3/3",
+            "subagents": "3/3"
+          }
+        }
+      },
+      "test_other_accents": {
+        "forced_en": {
+          "wer": 0.11827,
+          "nofill_wer": 0.11827,
+          "sym_clean_wer": 0.11082,
+          "sym_errors": 416,
+          "sym_words": 3754,
+          "S": 183,
+          "D": 192,
+          "I": 41,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 3623,
+            "commas_100w": 8.31,
+            "qmarks_100w": 1.71,
+            "periods_100w": 8.42,
+            "commas": 301,
+            "qmarks": 62,
+            "periods": 305
+          },
+          "per_speaker": {
+            "EDACC-C10-A": 15.75,
+            "EDACC-C11-A": 6.02,
+            "EDACC-C16-A": 14.38,
+            "EDACC-C18-A": 13.21,
+            "EDACC-C23-B": 9.0,
+            "EDACC-C31-B": 18.08,
+            "EDACC-C38-A": 10.49,
+            "EDACC-C40-A": 10.61,
+            "EDACC-C44-A": 4.82,
+            "EDACC-C53-A": 11.11
+          },
+          "per_l1": {
+            "Arabic-MENA": 10.61,
+            "Chinese": 14.38,
+            "French": 13.21,
+            "German-Dutch": 6.02,
+            "Italian-Portuguese": 11.11,
+            "Macedonian": 4.82,
+            "Sinhalese": 15.75,
+            "Slavic-EastEU": 10.49,
+            "South-Asian": 18.08,
+            "Spanish": 9.0
+          }
+        },
+        "auto_no_hint": {
+          "wer": 0.11747,
+          "nofill_wer": 0.11747,
+          "sym_clean_wer": 0.11002,
+          "sym_errors": 413,
+          "sym_words": 3754,
+          "S": 181,
+          "D": 192,
+          "I": 40,
+          "en_lang_pct": 100.0,
+          "punct": {
+            "words": 3622,
+            "commas_100w": 8.31,
+            "qmarks_100w": 1.71,
+            "periods_100w": 8.42,
+            "commas": 301,
+            "qmarks": 62,
+            "periods": 305
+          },
+          "per_speaker": {
+            "EDACC-C10-A": 15.75,
+            "EDACC-C11-A": 6.02,
+            "EDACC-C16-A": 14.38,
+            "EDACC-C18-A": 13.21,
+            "EDACC-C23-B": 9.0,
+            "EDACC-C31-B": 18.08,
+            "EDACC-C38-A": 10.49,
+            "EDACC-C40-A": 10.13,
+            "EDACC-C44-A": 4.82,
+            "EDACC-C53-A": 11.11
+          },
+          "per_l1": {
+            "Arabic-MENA": 10.13,
+            "Chinese": 14.38,
+            "French": 13.21,
+            "German-Dutch": 6.02,
+            "Italian-Portuguese": 11.11,
+            "Macedonian": 4.82,
+            "Sinhalese": 15.75,
+            "Slavic-EastEU": 10.49,
+            "South-Asian": 18.08,
+            "Spanish": 9.0
+          }
+        }
+      }
+    }
+  }
+}

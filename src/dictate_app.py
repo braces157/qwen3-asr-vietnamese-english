@@ -1,4 +1,4 @@
-"""Local desktop English dictation app using Qwen3-ASR-1.7B + Vietnamese-accent v3 LoRA.
+"""Local desktop English dictation app using Qwen3-ASR-1.7B + Vietnamese & Non-Native v5 LoRA.
 
 Loads weights from Hugging Face Hub on first run (or local paths via --base-model / --adapter).
 No audio is saved unless you explicitly click 'Save example'.
@@ -20,10 +20,16 @@ import soundfile as sf
 import soxr
 
 DEFAULT_BASE = "Qwen/Qwen3-ASR-1.7B"
-DEFAULT_ADAPTER = "braces157/qwen3-asr-1.7b-vietnamese-english-v3"
+DEFAULT_ADAPTER = "braces157/qwen3-asr-1.7b-vietnamese-english-v5"
 DEFAULT_CONTEXT = (
+    "subagent, subagents, spin up a subagent, delegate, orchestrator, worktree, "
+    "investigate the cause, root cause, reproduce, add a feature, refactor, wire up, "
+    "smoke test, regression test, code review, open a PR, pull request, merge conflict, "
+    "context window, system prompt, tool call, MCP server, handoff, "
+    "parse, pass, file path, patch, cache, catch, build failed, loading state, "
+    "edge case, race condition, stack trace, rollback, fallback, hotfix, "
     "TypeScript, JavaScript, Python, React, Next.js, Node.js, npm, pnpm, "
-    "GitHub, pull request, refactor, PostgreSQL, Docker, API, middleware, webhook, async, localhost, JSON, SQL, CLI, endpoint"
+    "GitHub, PostgreSQL, Docker, API, middleware, webhook, async, localhost, JSON, SQL, CLI, endpoint"
 )
 
 
@@ -44,16 +50,18 @@ class Recognizer:
             device_map=device,
             dtype=dtype,
             attn_implementation="sdpa" if device == "cuda" else "eager",
-            max_new_tokens=128,
+            max_new_tokens=220,
         )
         self.adapter = PeftModel.from_pretrained(self.asr.model.thinker, adapter_repo)
         self.asr.model.thinker = self.adapter.get_base_model()
         self.asr.model.eval()
 
     def transcribe(self, audio: np.ndarray, use_adapter: bool, context: str) -> str:
+        # Append 0.5s trailing silence to protect final consonants / last words
+        padded = np.concatenate([np.asarray(audio, dtype=np.float32), np.zeros(8000, dtype=np.float32)])
         ctx = self.adapter.disable_adapter() if not use_adapter else nullcontext()
         with ctx:
-            return self.asr.transcribe(audio=(audio, 16000), language="English", context=context)[0].text
+            return self.asr.transcribe(audio=(padded, 16000), language=None, context=context)[0].text
 
 
 def save_example(audio: np.ndarray | None, text: str, save_dir: Path) -> None:
@@ -78,14 +86,14 @@ class DictationApp:
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
 
-        self.status = tk.StringVar(value="Loading Qwen3-ASR-1.7B + v3 LoRA adapter…")
+        self.status = tk.StringVar(value="Loading Qwen3-ASR-1.7B + v5 LoRA adapter…")
         self.use_adapter = tk.BooleanVar(value=True)
         self.context = tk.StringVar(value=DEFAULT_CONTEXT)
 
         ttk.Label(frame, text="English Dictation (Qwen3-ASR 1.7B)", font=("Segoe UI", 16, "bold")).pack(anchor="w")
         self.choice = ttk.Checkbutton(
             frame,
-            text="Use Vietnamese-accent v3 adapter (audio_tower + projector LoRA)",
+            text="Use Vietnamese & Non-Native v5 adapter (audio_tower + upper-LLM LoRA)",
             variable=self.use_adapter,
             state="disabled",
         )
@@ -131,7 +139,7 @@ class DictationApp:
                 self.engine = res
                 self.choice.config(state="normal")
                 self.record.config(state="normal")
-                self.status.set(f"Ready on {res.device.upper()}. Record up to 25s, then press Stop.")
+                self.status.set(f"Ready on {res.device.upper()}. Record up to 30s, then press Stop.")
             else:
                 self.draft.delete("1.0", "end")
                 self.draft.insert("1.0", res)
@@ -143,8 +151,8 @@ class DictationApp:
 
         if self.stream is not None:
             elapsed = time.monotonic() - self.start
-            self.status.set(f"Recording   {elapsed:.1f} / 25 s")
-            if elapsed >= 25:
+            self.status.set(f"Recording   {elapsed:.1f} / 30 s")
+            if elapsed >= 30:
                 self.toggle()
         self.root.after(100, self.poll)
 
@@ -210,7 +218,7 @@ class DictationApp:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Local desktop dictation app for Qwen3-ASR-1.7B v3.")
+    parser = argparse.ArgumentParser(description="Local desktop dictation app for Qwen3-ASR-1.7B v5.")
     parser.add_argument("--base-model", default=DEFAULT_BASE)
     parser.add_argument("--adapter", default=DEFAULT_ADAPTER)
     parser.add_argument("--save-dir", type=Path, default=Path("personal"))
