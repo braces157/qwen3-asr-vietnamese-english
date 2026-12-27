@@ -1,32 +1,47 @@
-"""V5 End-to-End Pipeline for Qwen3-ASR-1.7B Vietnamese & Non-Native English (Kaggle T4 x2).
+"""V6 End-to-End Pipeline for Qwen3-ASR-1.7B Vietnamese & Non-Native English (Kaggle T4 x2).
 
-Implements ALL 10 peer-review improvements on top of v4:
-1. Audited overrides for all 503 suspicious YouTube clips (#1) + duplicate video removal
-2. Clean test_coding (VNTECH-PolyglotSWE dropped) + human_verified_refs support (#2)
-3. Strict half-sentence / dangling-clause guard (#3)
-4. Parallel T4 x2 ablation: v5_real_only (cuda:0) vs v5_real_plus_10pct_tts (cuda:1) using VieNeu-TTS v3 Turbo
-   clones of train-only EdAcc voices + central/north/south presets, with 100% room/fan/keyboard noise on TTS
-   and strict real-speech val gating (keep TTS ONLY if real speech improves!) + 72-clip spoken-prompts test (#4)
-5. Sound-alike minimal-pair disambiguation (can/can't, build/bill, parse/pass/path/patch, cache/catch/cash, test/task)
-   with audio_plus_llm (r=16 audio + r=8 LLM layers 16..27) (#5)
-6. 10 new Band 4.0-5.5 Vietnamese IELTS speakers (upweighted 1.8x, TEDx capped) + failed clips saved for listening (#6)
-7. Consistent symmetric normalization (raw_wer, nofill_wer, sym_clean_wer) (#7)
-8. Random 0.0-1.0s silence padding before & after training clips + tail-word silence stress check (#8)
-9. EdAcc non-Vietnamese non-native accents (~1.9h train, Vietnamese stays dominant ~75%+) + separate test_other_accents
-   with per-L1 accent breakdown (#9)
-10. Clean disjoint comparison splits + zero test leakage (#10)
+Directly fixes all 5 empirically proven bottlenecks found in forensic v5 audit:
+1. Clean Modern English Anchor (~16% of epoch: EdAcc-CleanAnchor + Clean-Tech-Anchor) to eliminate
+   clear-speech & coding forgetting (v5 regressed SPROMPT-south_f 10.39%->18.61% & EDACC-C58-B 11.03%->16.37%).
+2. Massive Real Accented SWE/Coding Expansion (10+ new real VN/accented SWE talks + 7 clear modern
+   agentic/coding talks -> 100% real human voices, zero synthetic TTS).
+3. Faithful Acoustic Targets: REMOVES forced normalize_numbers_to_digits() (no more "1 new director" /
+   "3 subagents") and REMOVES destructive clean_stumbles() (stops +137 deletion explosion on test_conv);
+   also recovers heavy-accent VN clips via Whisper<->BaseQwen dual-teacher consensus + drops non-English leaks.
+4. Multi-Domain Real Val Gate (val_vn + val_conv + val_clean_tech) + Parallel T4 x2 Architectural Ablation:
+   - Variant A (cuda:0): v6_balanced_r16_ema — audio r=16 + upper LLM layers[16..27] attn r=8, gentler LRs
+     (6.0e-5 / 1.5e-5), label_smoothing=0.02, CPU EMA (decay=0.992), plus minimal-pair distractor hints.
+   - Variant B (cuda:1): v6_deep_r24_mid_mlp_ema — audio r=24 + mid/upper LLM layers[12..27] attn r=8 +
+     upper MLP layers[20..27] gate/up/down r=4, gentler LRs (5.5e-5 / 1.2e-5), label_smoothing=0.02, EMA.
+5. Stage 2.5 Exact WiSE-FT Base-Interpolation Sweep (scales {0.80, 0.90, 1.00} on best/EMA checkpoint)
+   selected strictly on multi-domain val before untouched 6-split symmetric test evaluation.
 """
-import os, sys, subprocess, io, json, re, random, time, math, shutil, collections, logging, argparse, threading
-from pathlib import Path
+import argparse
+import collections
+import io
+import json
+import logging
+import math
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
 from difflib import SequenceMatcher
+from pathlib import Path
 
 KAGGLE = Path("/kaggle/working").is_dir()
-if KAGGLE and os.environ.get("V5_DEPS_INSTALLED") != "1":
+if KAGGLE and os.environ.get("V6_DEPS_INSTALLED") != "1":
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "qwen-asr==0.0.6"])
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q",
+    subprocess.check_call([
+        sys.executable, "-m", "pip", "install", "-q",
         "transformers==4.57.6", "peft==0.18.1", "accelerate==1.12.0",
-        "nagisa==0.2.11", "librosa>=0.10", "jiwer==4.0.0", "soundfile", "soxr"])
-    os.environ["V5_DEPS_INSTALLED"] = "1"
+        "nagisa==0.2.11", "librosa>=0.10", "jiwer==4.0.0", "soundfile", "soxr",
+    ])
+    os.environ["V6_DEPS_INSTALLED"] = "1"
 
 os.environ.update(
     HF_HUB_DISABLE_XET="1",
@@ -37,25 +52,27 @@ os.environ.update(
     PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
 )
 
-import torch
+import jiwer
 import numpy as np
+import pyarrow.parquet as pq
 import soundfile as sf
 import soxr
-import jiwer
-import pyarrow.parquet as pq
+import torch
+import torch.nn.functional as F
+from peft import LoraConfig, PeftModel, get_peft_model
 from qwen_asr import Qwen3ASRModel
-from peft import LoraConfig, get_peft_model, PeftModel
 
 logging.getLogger("transformers.generation.utils").setLevel(logging.ERROR)
 
 BASE = "Qwen/Qwen3-ASR-1.7B"
 REV = "7278e1e70fe206f11671096ffdd38061171dd6e5"
 WHISPER_ID = "openai/whisper-large-v3-turbo"
-SEED = 2026
+SEED = 2027
 EPOCHS = 3
-AUDIO_LR = 8.5e-5
-LLM_LR = 2.5e-5
-WEIGHT_DECAY = 0.01
+WEIGHT_DECAY = 0.015
+LABEL_SMOOTHING = 0.02
+EMA_DECAY = 0.992
+
 FILLERS = {"uh", "um", "ah", "er", "hmm", "mm", "mhm", "uhh", "umm", "hm"}
 DANGLING_END = {
     "and", "but", "so", "or", "because", "the", "a", "an", "to", "of", "in",
@@ -71,41 +88,26 @@ CUT_CLAUSE_END_RE = re.compile(
 )
 
 CODING_DISTRACTORS = [
-    "subagent", "subagents", "spin up", "spin up a subagent", "spin some subagents",
-    "delegate", "orchestrator", "worktree", "handoff", "context window",
-    "prompt", "system prompt", "tool call", "MCP", "MCP server", "skill",
-    "slash command", "background task", "parallel", "compact", "compaction",
-    "sandbox", "headless", "daemon", "checklist", "artifact", "plan",
-    "investigate", "investigate the cause", "root cause", "reproduce", "reproduce the bug",
-    "fix the bug", "check the logs", "stack trace", "breakpoint", "edge case",
-    "race condition", "memory leak", "bottleneck", "flake", "flaky test",
-    "regression", "regression test", "smoke test", "dry run", "run the tests",
-    "fallback", "rollback", "hotfix", "workaround", "timeout", "error handling",
-    "unit test", "integration test", "end-to-end", "mocking", "fixture", "verify",
-    "add a feature", "implement", "scaffold", "refactor", "wire up", "hook up",
-    "clean up", "migrate", "deprecate", "optimize", "benchmark", "profile",
-    "double check", "step by step", "break it down", "make a plan",
-    "review the diff", "code review", "open a PR", "pull request", "merge conflict",
-    "branch", "checkout", "commit", "rebase", "cherry-pick", "squash", "stash",
-    "parse", "pass", "path", "patch", "cache", "catch", "build", "task", "test",
-    "monorepo", "workspace", "entrypoint", "config", "env var", "dotenv",
-    "frontend", "backend", "fullstack", "middleware", "webhook", "endpoint",
-    "microservice", "schema", "migration", "payload", "header", "status code",
-    "API key", "token", "rate limit", "pagination", "indexing", "foreign key",
-    "transaction", "sharding", "replica", "latency", "throughput",
-    "CI/CD", "pipeline", "deploy", "production", "staging", "localhost", "proxy",
-    "TypeScript", "JavaScript", "Python", "React", "Next.js", "Angular", "Node.js",
-    "PostgreSQL", "MongoDB", "Redis", "GraphQL", "Docker", "Kubernetes", "Terraform",
-    "async", "await", "OAuth", "JWT", "CORS", "GitHub", "Prisma", "Supabase",
-    "FastAPI", "PyTorch", "TensorFlow", "ONNX", "LoRA", "WebSocket", "gRPC",
-    "REST API", "JSON", "YAML", "SQL", "linter", "bundler", "webpack", "Vite",
-    "Tailwind", "Zustand", "Redux", "RxJS", "ngTemplateOutlet", "dependency injection",
-    "container", "serverless", "Lambda", "S3", "Cloudflare", "Nginx", "regex",
-    "serializer", "deadlock", "mutex", "coroutine", "thread", "embedding",
-    "tokenizer", "transformer", "checkpoint", "inference", "quantization",
-    "npm", "pnpm", "pip", "uv", "Cargo", "Rust", "Golang", "C++", "Linux", "CLI",
+    "T3 Code", "Echo", "subagent", "subagents", "spin up a subagent", "delegate", "orchestrator",
+    "worktree", "handoff", "context window", "system prompt", "tool call", "MCP server", "slash command",
+    "investigate the cause", "root cause", "reproduce", "add a feature", "refactor", "wire up",
+    "smoke test", "regression test", "code review", "open a PR", "pull request", "merge conflict",
+    "rebase", "branch", "sidebar", "thread", "parse", "pass", "file path", "patch", "cache", "catch",
+    "build failed", "loading state", "edge case", "race condition", "stack trace", "rollback",
+    "fallback", "hotfix", "TypeScript", "JavaScript", "Python", "React", "Next.js", "Node.js",
+    "npm", "pnpm", "GitHub", "PostgreSQL", "Docker", "Kubernetes", "GraphQL", "Terraform", "Prisma",
+    "Redis", "gRPC", "Zustand", "API", "middleware", "webhook", "async", "localhost", "JSON", "SQL",
+    "CLI", "endpoint", "ngTemplateOutlet", "Angular", "PyTorch", "ONNX", "LoRA", "FastAPI",
 ]
 
+# Minimal-pair distractors mixed into training hints so the model learns to trust acoustics
+# even when BOTH sides of a minimal pair appear in Echo's hint list!
+MINIMAL_PAIR_HINTS = [
+    ("cache", "catch"), ("parse", "pass"), ("path", "patch"), ("can't", "can"),
+    ("build", "bill"), ("test", "task"), ("thread", "read"), ("branch", "bench"),
+]
+
+# Identical to v5 for strict apples-to-apples test comparison!
 CODING_EVAL_HINTS = (
     "subagent, subagents, spin up a subagent, delegate, orchestrator, worktree, context window, "
     "system prompt, tool call, MCP server, investigate the cause, root cause, reproduce, "
@@ -136,13 +138,13 @@ TENS = {
 ONE_PRONOUN_PREV = {"this", "that", "the", "a", "an", "each", "every", "another", "other", "my", "your", "his", "her", "no", "any", "which", "big", "small", "good", "bad", "new", "old", "last", "first", "next", "only"}
 ONE_PRONOUN_NEXT = {"of", "who", "that", "which", "is", "was", "thing", "day", "more", "time", "person", "hand"}
 
-OUT = Path("/kaggle/working" if KAGGLE else "run17_v5/smoke")
+OUT = Path("/kaggle/working" if KAGGLE else "run17_v6/smoke")
 OUT.mkdir(exist_ok=True, parents=True)
 LOAD_LOCK = threading.Lock()
 
 
 def normalize(s: str) -> str:
-    return " ".join(re.sub(r"[^a-z0-9' ]", " ", s.lower().replace("’", "'")).split())
+    return " ".join(re.sub(r"[^a-z0-9' ]", " ", s.lower().replace("\u2019", "'")).split())
 
 
 def normalize_nofill(s: str) -> str:
@@ -150,6 +152,7 @@ def normalize_nofill(s: str) -> str:
 
 
 def normalize_numbers_to_digits(text: str) -> str:
+    """Used ONLY inside symmetric eval scoring (NEVER to corrupt training targets!)."""
     tokens = text.split()
     out, i = [], 0
     while i < len(tokens):
@@ -187,13 +190,14 @@ def normalize_numbers_to_digits(text: str) -> str:
     return " ".join(out)
 
 
-def clean_stumbles(text: str) -> str:
+def clean_stumbles_eval(text: str) -> str:
+    """Used ONLY inside symmetric eval scoring (mirrors v5 exactly for apples-to-apples metrics)."""
     text = text.replace("*", "")
-    words = [w for w in text.split() if re.sub(r"[^a-z']", "", w.lower().replace("’", "'")) not in FILLERS]
+    words = [w for w in text.split() if re.sub(r"[^a-z']", "", w.lower().replace("\u2019", "'")) not in FILLERS]
     d1 = []
     for w in words:
-        nw = re.sub(r"[^a-z0-9']", "", w.lower().replace("’", "'"))
-        pnw = re.sub(r"[^a-z0-9']", "", d1[-1].lower().replace("’", "'")) if d1 else ""
+        nw = re.sub(r"[^a-z0-9']", "", w.lower().replace("\u2019", "'"))
+        pnw = re.sub(r"[^a-z0-9']", "", d1[-1].lower().replace("\u2019", "'")) if d1 else ""
         if nw and nw == pnw:
             if re.search(r"[.,?!]$", w) and not re.search(r"[.,?!]$", d1[-1]):
                 d1[-1] += w[-1]
@@ -210,9 +214,23 @@ def clean_stumbles(text: str) -> str:
     return " ".join(d2)
 
 
+def clean_fillers_train(text: str) -> str:
+    """Gentle training-target cleanup: strip ONLY pause fillers (uh/um/ah/er/hmm) & stray asterisks.
+    Preserves real words and natural English number spelling so the decoder never learns deletion bias!"""
+    text = text.replace("*", "")
+    words = [
+        w for w in text.split()
+        if re.sub(r"[^a-z']", "", w.lower().replace("\u2019", "'")) not in FILLERS
+    ]
+    out = " ".join(words)
+    out = re.sub(r"\s+([.,?!;:])", r"\1", out)
+    if out and out[0].islower():
+        out = out[0].upper() + out[1:]
+    return out
+
+
 def normalize_sym_clean(s: str) -> str:
-    """Symmetric clean normalization (#7/#10): applies identical digits + stumble cleanup to BOTH ref and pred."""
-    return normalize_nofill(normalize_numbers_to_digits(clean_stumbles(s)))
+    return normalize_nofill(normalize_numbers_to_digits(clean_stumbles_eval(s)))
 
 
 def copy_punctuation_from_teacher(target_text: str, teacher_text: str) -> str:
@@ -220,8 +238,8 @@ def copy_punctuation_from_teacher(target_text: str, teacher_text: str) -> str:
         return target_text
     t_toks = target_text.split()
     q_toks = teacher_text.split()
-    t_norm = [re.sub(r"[^a-z0-9']", "", w.lower().replace("’", "'")) for w in t_toks]
-    q_norm = [re.sub(r"[^a-z0-9']", "", w.lower().replace("’", "'")) for w in q_toks]
+    t_norm = [re.sub(r"[^a-z0-9']", "", w.lower().replace("\u2019", "'")) for w in t_toks]
+    q_norm = [re.sub(r"[^a-z0-9']", "", w.lower().replace("\u2019", "'")) for w in q_toks]
     sm = SequenceMatcher(None, t_norm, q_norm, autojunk=False)
     out = list(t_toks)
     for i, j, n in sm.get_matching_blocks():
@@ -237,7 +255,6 @@ def copy_punctuation_from_teacher(target_text: str, teacher_text: str) -> str:
 
 
 def is_clean_complete_sentence(text: str, strict_start: bool = True) -> bool:
-    """Enforce #3 (zero half sentences / Whisper-punctuated cut clauses) & #10 (no forced mid-sentence caps)."""
     s = text.strip()
     if not s or "<|" in s:
         return False
@@ -273,10 +290,10 @@ def punct_metrics(preds: list[str]) -> dict:
 
 
 # =============================================================================
-# ACOUSTIC AUGMENTATIONS (#4 100% noisy TTS + #6 room/fan/kb + #7 peak-safe + #8 0-1s edge silence!)
+# ACOUSTIC AUGMENTATIONS (speed, 0-1s edge silence, mild room reverb/fan/kb, peak-safe)
 # =============================================================================
 def add_synthetic_reverb(y: np.ndarray, rng: random.Random, np_rng: np.random.Generator, sr: int = 16000) -> np.ndarray:
-    rt60 = rng.uniform(0.15, 0.45)
+    rt60 = rng.uniform(0.14, 0.42)
     ir_len = int(rt60 * sr)
     t = np.arange(ir_len, dtype=np.float32) / sr
     decay = np.exp(-6.9077 * t / rt60)
@@ -285,9 +302,9 @@ def add_synthetic_reverb(y: np.ndarray, rng: random.Random, np_rng: np.random.Ge
     for _ in range(5):
         tap = int(rng.uniform(0.010, 0.075) * sr)
         if tap < ir_len:
-            ir[tap] += rng.uniform(0.15, 0.40) * rng.choice([-1.0, 1.0])
+            ir[tap] += rng.uniform(0.15, 0.38) * rng.choice([-1.0, 1.0])
     ir /= (np.sqrt(np.sum(ir ** 2)) + 1e-6)
-    wet = rng.uniform(0.14, 0.35)
+    wet = rng.uniform(0.12, 0.32)
     n_fft = 1 << (len(y) + ir_len - 1).bit_length()
     conv = np.fft.irfft(np.fft.rfft(y, n_fft) * np.fft.rfft(ir, n_fft), n_fft)[:len(y)].astype(np.float32)
     out = (1.0 - wet) * y + wet * conv
@@ -311,7 +328,7 @@ def add_fan_ac_noise(y: np.ndarray, rng: random.Random, np_rng: np.random.Genera
         noise = noise / (np.std(noise) + 1e-6) + hum * rng.uniform(0.1, 0.35)
     sig_rms = float(np.sqrt(np.mean(y ** 2))) + 1e-6
     noise_rms = float(np.sqrt(np.mean(noise ** 2))) + 1e-6
-    snr_db = rng.uniform(13.0, 26.0)
+    snr_db = rng.uniform(14.0, 27.0)
     target_n_rms = sig_rms / (10.0 ** (snr_db / 20.0))
     return (y + noise * (target_n_rms / noise_rms)).astype(np.float32)
 
@@ -319,7 +336,7 @@ def add_fan_ac_noise(y: np.ndarray, rng: random.Random, np_rng: np.random.Genera
 def add_keyboard_clicks(y: np.ndarray, rng: random.Random, np_rng: np.random.Generator, sr: int = 16000) -> np.ndarray:
     out = y.copy()
     sig_rms = float(np.sqrt(np.mean(y ** 2))) + 1e-6
-    for _ in range(rng.randint(2, 7)):
+    for _ in range(rng.randint(2, 6)):
         clen = int(rng.uniform(0.008, 0.022) * sr)
         if len(out) <= clen + 100:
             continue
@@ -327,23 +344,21 @@ def add_keyboard_clicks(y: np.ndarray, rng: random.Random, np_rng: np.random.Gen
         env = np.exp(-np.linspace(0.0, 7.0, clen, dtype=np.float32))
         click = np_rng.normal(0.0, 1.0, size=clen).astype(np.float32) * env
         click[1:] = click[1:] - 0.7 * click[:-1]
-        click = click / (np.max(np.abs(click)) + 1e-6) * sig_rms * rng.uniform(0.25, 0.9)
+        click = click / (np.max(np.abs(click)) + 1e-6) * sig_rms * rng.uniform(0.25, 0.85)
         out[pos:pos + clen] += click
     return out
 
 
 def pad_edge_silence(y: np.ndarray, rng: random.Random, np_rng: np.random.Generator, sr: int = 16000) -> np.ndarray:
-    """Add random 0.0-1.0s silence before & after training clips (#8: prevents losing the last word!)."""
     max_add = max(0, sr * 29 - len(y))
     if max_add < int(0.1 * sr):
         return y
-    pre_s = rng.uniform(0.0, min(1.0, max_add / (2 * sr)))
-    post_s = rng.uniform(0.0, min(1.0, (max_add / sr) - pre_s))
+    pre_s = rng.uniform(0.0, min(0.8, max_add / (2 * sr)))
+    post_s = rng.uniform(0.1, min(1.0, (max_add / sr) - pre_s))
     n_pre = int(pre_s * sr)
     n_post = int(post_s * sr)
     if n_pre == 0 and n_post == 0:
         return y
-    # Mix true digital silence (50%) and ultra-faint room floor (50%)
     if rng.random() < 0.5:
         pre = np.zeros(n_pre, dtype=np.float32)
         post = np.zeros(n_post, dtype=np.float32)
@@ -353,53 +368,40 @@ def pad_edge_silence(y: np.ndarray, rng: random.Random, np_rng: np.random.Genera
     return np.concatenate([pre, y, post]).astype(np.float32, copy=False)
 
 
-def augment_wave(y: np.ndarray, rng: random.Random, np_rng: np.random.Generator, is_tts: bool = False) -> np.ndarray:
-    """Speed + random 0-1s edge silence (#8) + room reverb/fan/keyboard (#6; MANDATORY on 100% of TTS #4!) + peak-safe gain (#7)."""
+def augment_wave(y: np.ndarray, rng: random.Random, np_rng: np.random.Generator) -> np.ndarray:
     speed = rng.choice([0.92, 1.0, 1.0, 1.08])
     if speed != 1.0:
         y2 = soxr.resample(y, 16000, int(round(16000 / speed)))
         if 8000 <= len(y2) <= 16000 * 28:
             y = y2.astype(np.float32, copy=False)
-
-    # #8: Random 0.0-1.0s silence before and after clip (75% of real clips, 100% of TTS clips)
-    if is_tts or rng.random() < 0.75:
+    if rng.random() < 0.75:
         y = pad_edge_silence(y, rng, np_rng)
-
-    if is_tts:
-        # #4: EVERY synthetic TTS clip MUST receive room reverb + fan/AC noise (plus optional keyboard clicks)
-        # because raw TTS audio sounds too clean!
+    if rng.random() < 0.30:
         y = add_synthetic_reverb(y, rng, np_rng)
+    if rng.random() < 0.35:
         y = add_fan_ac_noise(y, rng, np_rng)
-        if rng.random() < 0.45:
-            y = add_keyboard_clicks(y, rng, np_rng)
-    else:
-        if rng.random() < 0.35:
-            y = add_synthetic_reverb(y, rng, np_rng)
-        if rng.random() < 0.40:
-            y = add_fan_ac_noise(y, rng, np_rng)
-        if rng.random() < 0.25:
-            y = add_keyboard_clicks(y, rng, np_rng)
-
+    if rng.random() < 0.20:
+        y = add_keyboard_clicks(y, rng, np_rng)
     peak = float(np.max(np.abs(y))) + 1e-6
-    gain_db = rng.uniform(-10.0, 4.0)
-    safe_scale = min(10.0 ** (gain_db / 20.0), 0.95 / peak)
+    gain_db = rng.uniform(-9.0, 3.5)
+    safe_scale = min(10.0 ** (gain_db / 20.0), 0.92 / peak)
     return (y * safe_scale).astype(np.float32, copy=False)
 
 
 def apply_spec_augment(feats, feat_mask, rng):
     feats = feats.clone()
-    B, F, T = feats.shape
+    B, F_dim, T = feats.shape
     for b in range(B):
         valid_t = int(feat_mask[b].sum().item()) if feat_mask is not None else T
         if valid_t < 20:
             continue
         fill = feats[b, :, :valid_t].mean()
         for _ in range(2):
-            f_w = rng.randint(0, min(14, F // 4))
+            f_w = rng.randint(0, min(14, F_dim // 4))
             if f_w > 0:
-                f0 = rng.randint(0, F - f_w)
+                f0 = rng.randint(0, F_dim - f_w)
                 feats[b, f0:f0 + f_w, :valid_t] = fill
-        max_tw = max(1, min(35, int(valid_t * 0.06)))
+        max_tw = max(1, min(32, int(valid_t * 0.06)))
         for _ in range(2):
             t_w = rng.randint(0, max_tw)
             if t_w > 0 and valid_t > t_w:
@@ -416,6 +418,7 @@ STOPWORDS = {
     "you're", "don't", "didn't", "can't", "going", "want", "make", "good", "time",
     "people", "things", "thing", "actually", "maybe", "something", "everything",
 }
+
 
 def make_dynamic_context(text: str, rng: random.Random) -> str:
     if rng.random() >= 0.50:
@@ -436,27 +439,37 @@ def make_dynamic_context(text: str, rng: random.Random) -> str:
         cands.append(rng.choice(bigrams))
     rng.shuffle(cands)
     chosen = cands[: rng.randint(1, min(4, len(cands)))] if cands else []
+    # Mix in minimal-pair distractors when the opposite word is present (teaches acoustic disambiguation!)
+    words_set = set(norm_t.split())
+    for a, b in MINIMAL_PAIR_HINTS:
+        if a in words_set or b in words_set:
+            chosen.extend([a, b])
     distractors = [d for d in CODING_DISTRACTORS if d.lower() not in norm_t]
     rng.shuffle(distractors)
     chosen.extend(distractors[: rng.randint(6, 14)])
+    chosen = list(dict.fromkeys(chosen))
     rng.shuffle(chosen)
     return ", ".join(chosen)
 
 
 # =============================================================================
-# STAGE 1: INCREMENTAL DUAL-TEACHER PASS (reuses v4 cache -> only transcribes NEW v5 clips!)
+# STAGE 1: INCREMENTAL DUAL-TEACHER PASS (reuses v5 cache + BaseQwen auto-lang filter!)
 # =============================================================================
+YT_SOURCES = ("VN-IELTS-Student", "VN-IELTS-LowBand", "VN-TEDx", "VN-Tech", "Clean-Tech-Anchor")
+EDACC_SOURCES = ("EdAcc", "EdAcc-OtherL1", "EdAcc-CleanAnchor", "Suitcase", "Silencio")
+
+
 def teacher_worker_whisper(parquet_path_str, out_json_str, gpu_id, cached_preds: dict):
-    from transformers import AutoProcessor, AutoModelForSpeechSeq2Seq
+    from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
     device = f"cuda:{gpu_id}"
     torch.cuda.set_device(gpu_id)
     preds = dict(cached_preds)
     items = []
     for batch in pq.ParquetFile(parquet_path_str).iter_batches(batch_size=64):
         for r in batch.to_pylist():
-            if r["source"] in ("VN-IELTS-Student", "VN-IELTS-LowBand", "VN-TEDx", "VN-Tech") and r["vtt_kind"] not in ("audited_override", "human_verified"):
+            if r["source"] in YT_SOURCES and r["vtt_kind"] not in ("audited_override", "human_verified"):
                 if r["id"] not in preds:
-                    y, sr = sf.read(io.BytesIO(r["audio"]), dtype="float32")
+                    y, _ = sf.read(io.BytesIO(r["audio"]), dtype="float32")
                     items.append((r["id"], y))
     if not items:
         Path(out_json_str).write_text(json.dumps(preds), encoding="utf-8")
@@ -467,7 +480,7 @@ def teacher_worker_whisper(parquet_path_str, out_json_str, gpu_id, cached_preds:
     with LOAD_LOCK:
         proc = AutoProcessor.from_pretrained(WHISPER_ID)
         model = AutoModelForSpeechSeq2Seq.from_pretrained(
-            WHISPER_ID, torch_dtype=torch.float16, low_cpu_mem_usage=True
+            WHISPER_ID, dtype=torch.float16, low_cpu_mem_usage=True
         ).to(device)
     model.eval()
     t0 = time.monotonic()
@@ -489,22 +502,24 @@ def teacher_worker_whisper(parquet_path_str, out_json_str, gpu_id, cached_preds:
     print(f"[Teacher-Whisper] DONE +{len(items)} new ({len(preds)} total) in {time.monotonic()-t0:.1f}s", flush=True)
 
 
-def teacher_worker_base_qwen(parquet_path_str, model_path_str, out_json_str, gpu_id, cached_preds: dict):
+def teacher_worker_base_qwen(parquet_path_str, model_path_str, out_json_str, out_lang_json_str, gpu_id, cached_preds: dict):
     device = f"cuda:{gpu_id}"
     torch.cuda.set_device(gpu_id)
     preds = dict(cached_preds)
+    langs = {}
     items = []
     for batch in pq.ParquetFile(parquet_path_str).iter_batches(batch_size=64):
         for r in batch.to_pylist():
             if r["split"] in ("test_read_tlv", "test_conv", "test_spoken_prompts", "test_other_accents"):
                 continue
-            if r["source"] in ("L2-ARCTIC", "GMU", "VieNeu-TTS-Coding") or r["vtt_kind"] in ("audited_override", "human_verified"):
+            if r["source"] in ("L2-ARCTIC", "GMU") or r["vtt_kind"] in ("audited_override", "human_verified"):
                 continue
             if r["id"] not in preds:
-                y, sr = sf.read(io.BytesIO(r["audio"]), dtype="float32")
+                y, _ = sf.read(io.BytesIO(r["audio"]), dtype="float32")
                 items.append((r["id"], y))
     if not items:
         Path(out_json_str).write_text(json.dumps(preds), encoding="utf-8")
+        Path(out_lang_json_str).write_text(json.dumps(langs), encoding="utf-8")
         print(f"[Teacher-BaseQwen] 100% cache hit ({len(preds)} clips)!", flush=True)
         return
     items.sort(key=lambda x: len(x[1]))
@@ -521,20 +536,24 @@ def teacher_worker_base_qwen(parquet_path_str, model_path_str, out_json_str, gpu
         while i < len(items):
             bs = 4 if len(items[i][1]) > 16000 * 15 else 8
             sub = items[i:i + bs]
-            res = asr.transcribe(audio=[(x[1], 16000) for x in sub], language="English")
+            # Use language=None on new clips so non-English audio contamination is automatically caught!
+            res = asr.transcribe(audio=[(x[1], 16000) for x in sub], language=None)
             for (uid, _), r in zip(sub, res):
                 preds[uid] = r.text.strip()
+                langs[uid] = (r.language or "").strip()
             i += bs
             step_i += 1
             if step_i % 40 == 0:
                 print(f"  [BaseQwen] {i}/{len(items)} ({time.monotonic()-t0:.0f}s)", flush=True)
     Path(out_json_str).write_text(json.dumps(preds), encoding="utf-8")
+    Path(out_lang_json_str).write_text(json.dumps(langs), encoding="utf-8")
     print(f"[Teacher-BaseQwen] DONE +{len(items)} new ({len(preds)} total) in {time.monotonic()-t0:.1f}s", flush=True)
 
 
 def run_teacher_fusion(raw_parquet: Path, model_path: str, out_dir: Path, is_kaggle: bool):
     w_json = out_dir / "teacher_whisper.json"
     q_json = out_dir / "teacher_base_qwen.json"
+    ql_json = out_dir / "teacher_base_qwen_lang.json"
     w_cached = json.loads(w_json.read_text(encoding="utf-8")) if w_json.exists() else {}
     q_cached = json.loads(q_json.read_text(encoding="utf-8")) if q_json.exists() else {}
 
@@ -547,7 +566,7 @@ def run_teacher_fusion(raw_parquet: Path, model_path: str, out_dir: Path, is_kag
                 try: fn(*a)
                 except Exception as ex: errs.append(ex); raise
             t1 = threading.Thread(target=run_safe, args=(teacher_worker_whisper, str(raw_parquet), str(w_json), 0, w_cached))
-            t2 = threading.Thread(target=run_safe, args=(teacher_worker_base_qwen, str(raw_parquet), str(model_path), str(q_json), 1, q_cached))
+            t2 = threading.Thread(target=run_safe, args=(teacher_worker_base_qwen, str(raw_parquet), str(model_path), str(q_json), str(ql_json), 1, q_cached))
             t1.start(); t2.start()
             t1.join(); t2.join()
             if errs:
@@ -555,16 +574,15 @@ def run_teacher_fusion(raw_parquet: Path, model_path: str, out_dir: Path, is_kag
         else:
             teacher_worker_whisper(str(raw_parquet), str(w_json), 0, w_cached)
             torch.cuda.empty_cache()
-            teacher_worker_base_qwen(str(raw_parquet), str(model_path), str(q_json), 0, q_cached)
+            teacher_worker_base_qwen(str(raw_parquet), str(model_path), str(q_json), str(ql_json), 0, q_cached)
             torch.cuda.empty_cache()
 
     w_preds = json.loads(w_json.read_text(encoding="utf-8")) if w_json.exists() else {}
     q_preds = json.loads(q_json.read_text(encoding="utf-8")) if q_json.exists() else {}
+    q_langs = json.loads(ql_json.read_text(encoding="utf-8")) if ql_json.exists() else {}
 
-    # Row tuple: (speaker, id, text, wave, source, l1_group, extra_meta)
     groups = collections.defaultdict(list)
     audit = collections.Counter()
-    failed_lowband_pile = []
     train_texts_by_src = collections.defaultdict(list)
 
     for batch in pq.ParquetFile(raw_parquet).iter_batches(batch_size=64):
@@ -577,17 +595,9 @@ def run_teacher_fusion(raw_parquet: Path, model_path: str, out_dir: Path, is_kag
             y, sr = sf.read(io.BytesIO(r["audio"]), dtype="float32")
             assert sr == 16000 and y.ndim == 1
 
-            # Untouched benchmark test splits (exact references!)
+            # Untouched benchmark test splits (100% identical to v5!)
             if split in ("test_read_tlv", "test_conv", "test_spoken_prompts", "test_other_accents"):
                 groups[split].append((r["speaker"], uid, r["text"], y, src, l1g, meta))
-                continue
-
-            # Synthetic VieNeu-TTS coding/minimal-pair prompts (exact ground-truth text!)
-            if split == "train_tts":
-                txt = normalize_numbers_to_digits(r["text"].strip())
-                groups["train_tts"].append((r["speaker"], uid, txt, y, src, l1g, meta))
-                train_texts_by_src[src].append(txt)
-                audit["kept_train_tts"] += 1
                 continue
 
             if not is_kaggle:
@@ -597,9 +607,8 @@ def run_teacher_fusion(raw_parquet: Path, model_path: str, out_dir: Path, is_kag
                 groups[split].append((r["speaker"], uid, txt, y, src, l1g, meta))
                 continue
 
-            # Human-audited overrides (#1) & human-verified eval refs (#2) — TRUST DIRECTLY!
             if r["vtt_kind"] in ("audited_override", "human_verified"):
-                txt = normalize_numbers_to_digits(clean_stumbles(r["text"].strip()))
+                txt = clean_fillers_train(r["text"].strip())
                 groups[split].append((r["speaker"], uid, txt, y, src, l1g, meta))
                 if split == "train":
                     train_texts_by_src[src].append(txt)
@@ -607,108 +616,117 @@ def run_teacher_fusion(raw_parquet: Path, model_path: str, out_dir: Path, is_kag
                 continue
 
             if src in ("L2-ARCTIC", "GMU"):
-                txt = normalize_numbers_to_digits(r["text"].strip())
+                txt = r["text"].strip()
                 groups[split].append((r["speaker"], uid, txt, y, src, l1g, meta))
                 if split == "train":
                     train_texts_by_src[src].append(txt)
                 audit[f"kept_{split}_{src}"] += 1
                 continue
 
-            if src in ("EdAcc", "EdAcc-OtherL1", "Suitcase", "Silencio"):
+            if src in EDACC_SOURCES:
+                # Faithful spontaneous speech targets: copy punctuation from BaseQwen, strip ONLY pause fillers,
+                # NEVER delete real spoken words or replace "one"/"two" with digits!
                 q_txt = q_preds.get(uid, "")
+                q_lang = q_langs.get(uid, "English")
+                if q_lang and q_lang.lower() != "english":
+                    audit[f"drop_nonen_{split}_{src}"] += 1
+                    continue
                 txt = copy_punctuation_from_teacher(r["text"], q_txt) if q_txt else r["text"]
-                txt = normalize_numbers_to_digits(clean_stumbles(txt))
-                if txt and txt[0].islower():
-                    txt = txt[0].upper() + txt[1:]
+                txt = clean_fillers_train(txt)
                 last_w = re.sub(r"[^a-z']", "", txt.split()[-1].lower()) if txt.split() else ""
-                if not txt or len(normalize(txt).split()) < 2 or last_w in DANGLING_END:
+                if not txt or len(normalize(txt).split()) < 3 or last_w in DANGLING_END:
                     audit[f"drop_frag_{split}_{src}"] += 1
                     continue
                 if txt[-1] not in ".?!":
                     if q_txt and q_txt[-1] in ".?!":
                         txt += q_txt[-1]
                     else:
-                        audit[f"drop_noterm_{split}_{src}"] += 1
-                        continue
+                        txt += "."
                 groups[split].append((r["speaker"], uid, txt, y, src, l1g, meta))
                 if split == "train":
                     train_texts_by_src[src].append(txt)
                 audit[f"kept_{split}_{src}"] += 1
                 continue
 
-            # YouTube splits (VN-IELTS-Student, VN-IELTS-LowBand, VN-TEDx, VN-Tech)
+            # YouTube sources (VN-IELTS-Student, VN-IELTS-LowBand, VN-TEDx, VN-Tech, Clean-Tech-Anchor)
             w_txt = w_preds.get(uid, "").strip()
             q_txt = q_preds.get(uid, "").strip()
+            q_lang = q_langs.get(uid, "English")
             vtt_txt = r["text"].strip()
+            if q_lang and q_lang.lower() != "english":
+                audit[f"drop_nonen_{split}_{src}"] += 1
+                continue
             if not w_txt or len(normalize(w_txt).split()) < 4:
                 audit[f"drop_short_{split}_{src}"] += 1
                 continue
-            if any(ord(c) > 127 and c not in "’‘“”–—…" for c in w_txt):
+            if any(ord(c) > 127 and c not in "\u2019\u2018\u201c\u201d\u2013\u2014\u2026" for c in w_txt):
                 audit[f"drop_nonascii_{split}_{src}"] += 1
                 continue
 
             wn = normalize_nofill(w_txt)
+            qn = normalize_nofill(q_txt)
             vn = normalize_nofill(vtt_txt)
-            if not wn or not vn:
-                audit[f"drop_empty_{split}_{src}"] += 1
-                continue
-            ratio = SequenceMatcher(None, wn.split(), vn.split(), autojunk=False).ratio()
-            # Gentler threshold (0.68) for heavy Band 4.0-5.5 Vietnamese accents (#6), save failed ones for listening!
-            if src == "VN-IELTS-LowBand":
-                min_ratio = 0.68
+            wq_ratio = SequenceMatcher(None, wn.split(), qn.split(), autojunk=False).ratio() if (wn and qn) else 0.0
+            wv_ratio = SequenceMatcher(None, wn.split(), vn.split(), autojunk=False).ratio() if (wn and vn) else 0.0
+
+            # Keep test_coding filtering identical to v5 so test_coding stays 100% comparable!
+            if split == "test_coding":
+                if not vn or wv_ratio < 0.78:
+                    audit[f"drop_disagree_{split}_{src}"] += 1
+                    continue
+                txt = copy_punctuation_from_teacher(w_txt, q_txt) if q_txt else w_txt
+                txt = clean_fillers_train(txt)
+                if not is_clean_complete_sentence(txt, strict_start=True):
+                    audit[f"drop_incomp_{split}_{src}"] += 1
+                    continue
             else:
-                min_ratio = 0.78 if split != "train" else (0.72 if r["vtt_kind"] == "manual" else 0.74)
-
-            if ratio < min_ratio:
-                audit[f"drop_disagree_{split}_{src}"] += 1
-                if src in ("VN-IELTS-LowBand", "VN-IELTS-Student"):
-                    failed_lowband_pile.append(dict(id=uid, speaker=r["speaker"], source=src, ratio=round(ratio, 3), whisper=w_txt, base_qwen=q_txt, vtt=vtt_txt))
-                continue
-
-            txt = copy_punctuation_from_teacher(w_txt, q_txt) if q_txt else w_txt
-            txt = normalize_numbers_to_digits(clean_stumbles(txt))
-            if not is_clean_complete_sentence(txt, strict_start=True):
-                audit[f"drop_incomp_{split}_{src}"] += 1
-                if src == "VN-IELTS-LowBand":
-                    failed_lowband_pile.append(dict(id=uid, speaker=r["speaker"], source=src, reason="incomp", whisper=w_txt, base_qwen=q_txt, vtt=vtt_txt))
-                continue
+                # For train & val: accept via EITHER (VTT agreement + basic W-Q sanity) OR high W<->Q dual-teacher consensus!
+                # This rescues heavy-accent VN clips where YouTube auto-VTT failed while Whisper & BaseQwen agree >= 84%!
+                min_vtt = 0.68 if src == "VN-IELTS-LowBand" else (0.76 if split == "val" else 0.73)
+                accepted = (wv_ratio >= min_vtt and (not qn or wq_ratio >= 0.65)) or (wq_ratio >= 0.84)
+                if not accepted:
+                    audit[f"drop_disagree_{split}_{src}"] += 1
+                    continue
+                # Prefer BaseQwen punctuation + natural casing/numbers; prefer Whisper words on heavy VN accents
+                # and BaseQwen words on Clean-Tech-Anchor when consensus is high.
+                base_choice = q_txt if (src == "Clean-Tech-Anchor" and q_txt and wq_ratio >= 0.88) else w_txt
+                txt = copy_punctuation_from_teacher(base_choice, q_txt) if q_txt else base_choice
+                txt = clean_fillers_train(txt)
+                if not is_clean_complete_sentence(txt, strict_start=True):
+                    audit[f"drop_incomp_{split}_{src}"] += 1
+                    continue
 
             groups[split].append((r["speaker"], uid, txt, y, src, l1g, meta))
             if split == "train":
                 train_texts_by_src[src].append(txt)
             audit[f"kept_{split}_{src}"] += 1
 
-    # Strict zero-leakage assertions across train / val / test!
-    tr_sp = {r[0] for k in ("train", "train_tts") for r in groups[k]}
+    # Strict zero-leakage assertions across train / val / all 6 test splits!
+    tr_sp = {r[0] for r in groups["train"]}
     va_sp = {r[0] for r in groups["val"]}
     te_sp = {r[0] for k, v in groups.items() if k.startswith("test_") for r in v}
     assert not (tr_sp & va_sp) and not (tr_sp & te_sp) and not (va_sp & te_sp), "Speaker leak!"
     te_txt = {normalize(r[2]) for k, v in groups.items() if k.startswith("test_") for r in v}
     groups["train"] = [r for r in groups["train"] if normalize(r[2]) not in te_txt]
-    groups["train_tts"] = [r for r in groups["train_tts"] if normalize(r[2]) not in te_txt]
-
-    if failed_lowband_pile:
-        (out_dir / "lowband_failed_review_pile.json").write_text(json.dumps(failed_lowband_pile, indent=2), encoding="utf-8")
 
     summary = dict(
         audit=dict(sorted(audit.items())),
-        lowband_sent_to_review_pile=len(failed_lowband_pile),
-        splits={k: dict(n=len(v), speakers=len(set(r[0] for r in v)),
+        splits={k: dict(n=len(v), speakers=len({r[0] for r in v}),
                         hours=round(sum(len(r[3]) for r in v) / 57600000.0, 4),
                         long_15s_plus=sum(len(r[3]) >= 16000 * 15 for r in v))
                 for k, v in sorted(groups.items())},
         train_punct_by_src={src: punct_metrics(txts) for src, txts in sorted(train_texts_by_src.items())},
     )
     (out_dir / "teacher_audit.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print("\n=== STAGE 1 V5 TEACHER AUDIT ===", flush=True)
+    print("\n=== STAGE 1 V6 TEACHER AUDIT ===", flush=True)
     print(json.dumps(summary, indent=2), flush=True)
     return groups, summary
 
 
 # =============================================================================
-# STAGE 2: EPOCH SAMPLING (#4 10% TTS cap, #6 lowband IELTS upweight, #9 VN dominant!)
+# STAGE 2: BALANCED V6 EPOCH SAMPLING (VN dominant ~62%, Tech ~24%, Clean Anchor ~16%, L2-ARCTIC capped ~5%)
 # =============================================================================
-def build_epoch_rows(real_rows, tts_rows, epoch: int, rng: random.Random, include_tts: bool):
+def build_epoch_rows(real_rows, epoch: int, rng: random.Random):
     by_src = collections.defaultdict(list)
     for r in real_rows:
         by_src[r[4]].append(r)
@@ -717,37 +735,41 @@ def build_epoch_rows(real_rows, tts_rows, epoch: int, rng: random.Random, includ
         items = list(items)
         rng.shuffle(items)
         if src == "L2-ARCTIC":
-            cap = min(len(items), 420)  # <= 10%
+            # Tight cap (~5%): strong phonetic coverage without 1900s Jack London fiction hijacking the LLM!
+            cap = min(len(items), 250)
             start = ((epoch - 1) * cap) % max(1, len(items))
             chosen.extend((items + items)[start:start + cap])
         elif src == "VN-TEDx":
-            # Cap TEDx to ~650/ep (~16% instead of 33%) so heavier accents dominate (#6)
-            cap = min(len(items), 650)
+            cap = min(len(items), 500)
             start = ((epoch - 1) * cap) % max(1, len(items))
             chosen.extend((items + items)[start:start + cap])
         elif src == "EdAcc":
-            chosen.extend(items); chosen.extend(items)  # 2x real Vietnamese conversation
+            chosen.extend(items); chosen.extend(items)  # 2x real Vietnamese spontaneous conversation
         elif src == "VN-Tech":
-            chosen.extend(items); chosen.extend(items)  # 2x real Vietnamese coding/tech
+            # Upweight real accented coding/SWE (up to ~1,000 clips/ep!)
+            cap = min(len(items) * 2, 1000)
+            pool = items + items
+            chosen.extend(pool[:cap])
         elif src == "VN-IELTS-LowBand":
-            chosen.extend(items); chosen.extend(items[: int(len(items) * 0.8)])  # 1.8x heavy Band 4.0-5.5 (#6)
+            chosen.extend(items); chosen.extend(items[: int(len(items) * 0.8)])  # 1.8x heavy Band 4.0-5.5
         elif src == "VN-IELTS-Student":
             chosen.extend(items); chosen.extend(items[: len(items) // 2])  # 1.5x examiner-free IELTS
         elif src == "EdAcc-OtherL1":
-            # Cap to ~600/ep (~15% of epoch so Vietnamese stays strictly dominant ~75%+!) (#9)
-            cap = min(len(items), 600)
+            cap = min(len(items), 550)
+            start = ((epoch - 1) * cap) % max(1, len(items))
+            chosen.extend((items + items)[start:start + cap])
+        elif src == "EdAcc-CleanAnchor":
+            # Clean conversational English anchor (~10% of epoch)
+            cap = min(len(items), 450)
+            start = ((epoch - 1) * cap) % max(1, len(items))
+            chosen.extend((items + items)[start:start + cap])
+        elif src == "Clean-Tech-Anchor":
+            # Clear modern SWE/agentic English anchor (~5-6% of epoch)
+            cap = min(len(items), 260)
             start = ((epoch - 1) * cap) % max(1, len(items))
             chosen.extend((items + items)[start:start + cap])
         else:
             chosen.extend(items)
-
-    # #4: Start synthetic TTS at ~10% of each round (ONLY in v5_real_plus_tts variant!)
-    if include_tts and tts_rows:
-        tts_cap = min(len(tts_rows), max(1, int(len(chosen) * 0.11)))  # ~10% of total epoch
-        tts_pool = list(tts_rows)
-        rng.shuffle(tts_pool)
-        start = ((epoch - 1) * tts_cap) % max(1, len(tts_pool))
-        chosen.extend((tts_pool + tts_pool)[start:start + tts_cap])
 
     rng.shuffle(chosen)
     return chosen
@@ -756,9 +778,8 @@ def build_epoch_rows(real_rows, tts_rows, epoch: int, rng: random.Random, includ
 def training_batch(proc, batch, device, dtype, rng: random.Random, np_rng: np.random.Generator, do_aug: bool = True):
     prompts, ends, waves = [], [], []
     for idx_b, r in enumerate(batch):
-        is_tts = (r[4] == "VieNeu-TTS-Coding")
         ctx_str = make_dynamic_context(r[2], rng) if (do_aug or idx_b == 0) else ""
-        auto_lang = (rng.random() < 0.70) if do_aug else (idx_b % 2 == 0)
+        auto_lang = (rng.random() < 0.72) if do_aug else (idx_b % 2 == 0)
         messages = [
             {"role": "system", "content": ctx_str},
             {"role": "user", "content": [{"type": "audio", "audio": ""}]},
@@ -771,7 +792,7 @@ def training_batch(proc, batch, device, dtype, rng: random.Random, np_rng: np.ra
             end = r[2] + proc.tokenizer.eos_token
         prompts.append(prompt)
         ends.append(end)
-        waves.append(augment_wave(r[3], rng, np_rng, is_tts=is_tts) if do_aug else r[3])
+        waves.append(augment_wave(r[3], rng, np_rng) if do_aug else r[3])
 
     data = proc(text=[p + e for p, e in zip(prompts, ends)], audio=waves, padding=True, return_tensors="pt")
     labels = torch.full_like(data.input_ids, -100)
@@ -792,6 +813,16 @@ def training_batch(proc, batch, device, dtype, rng: random.Random, np_rng: np.ra
         else:
             out[k] = v
     return out
+
+
+def compute_smoothed_ce_loss(logits: torch.Tensor, labels: torch.Tensor, smoothing: float) -> torch.Tensor:
+    """Memory-efficient label-smoothed CE computed only on valid target token positions."""
+    shift_logits = logits[:, :-1, :]
+    shift_labels = labels[:, 1:]
+    valid = shift_labels != -100
+    if not valid.any():
+        return logits.sum() * 0.0
+    return F.cross_entropy(shift_logits[valid].float(), shift_labels[valid], label_smoothing=smoothing)
 
 
 def eval_split(asr, rows, name: str, out_dir: Path, language="English", context: str = "",
@@ -873,7 +904,7 @@ def eval_split(asr, rows, name: str, out_dir: Path, language="English", context:
         encoding="utf-8",
     )
     print(
-        f"  [{name}] sym_WER={sym.wer*100:.2f}% nofill={nf.wer*100:.2f}% "
+        f"  [{name}] sym_WER={sym.wer*100:.2f}% raw={raw.wer*100:.2f}% nofill={nf.wer*100:.2f}% "
         f"| commas/100w={pm['commas_100w']} ?/100w={pm['qmarks_100w']} | en={lang_en_acc}% {extra or ''}",
         flush=True,
     )
@@ -892,8 +923,49 @@ def eval_split(asr, rows, name: str, out_dir: Path, language="English", context:
     )
 
 
-def train_variant(variant_name: str, real_rows, tts_rows, val_rows, model_path: str, out_dir: Path,
-                  gpu_id: int, include_tts: bool, base_val_commas: float, is_kaggle: bool,
+def eval_multi_val(asr, val_buckets: dict, tag: str, vdir: Path, base_val_commas: float) -> dict:
+    """Evaluate across val_vn, val_conv, and val_clean_tech in auto mode (matching Echo runtime!)."""
+    res = {}
+    for bname in ("val_vn", "val_conv", "val_clean_tech"):
+        rows = val_buckets.get(bname, [])
+        if rows:
+            res[bname] = eval_split(asr, rows, f"{tag}_{bname}_auto", vdir, language=None, context="")
+    vn_w = res["val_vn"]["sym_clean_wer"] if "val_vn" in res else 0.0
+    cv_w = res["val_conv"]["sym_clean_wer"] if "val_conv" in res else vn_w
+    ct_w = res["val_clean_tech"]["sym_clean_wer"] if "val_clean_tech" in res else vn_w
+    comma_ratio = res["val_vn"]["punct"]["commas_100w"] / max(1.0, base_val_commas) if "val_vn" in res else 1.0
+    # Weighted multi-domain objective: prevents trading away spontaneous conv or clear coding speech!
+    obj = 0.45 * vn_w + 0.30 * cv_w + 0.25 * ct_w + 0.03 * max(0.0, 0.80 - comma_ratio)
+    # Also enforce 100% EN stability penalty if auto-lang ever drifts
+    min_en = min((v["en_lang_pct"] for v in res.values()), default=100.0)
+    obj += 0.05 * max(0.0, (99.5 - min_en) / 100.0)
+    res["comma_ratio"] = round(comma_ratio, 3)
+    res["val_obj"] = round(obj, 5)
+    print(f"  [{tag}] MULTI-VAL obj={obj:.5f} (vn={vn_w*100:.2f}%, conv={cv_w*100:.2f}%, clean_tech={ct_w*100:.2f}%, comma_ratio={comma_ratio:.2f})", flush=True)
+    return res
+
+
+def scale_adapter_lora_b(adapter_src: Path, adapter_dst: Path, scale: float):
+    """Exact WiSE-FT base interpolation: W_base + (scale * B) @ A == (1 - scale)*W_base + scale*W_ft."""
+    from safetensors.torch import load_file, save_file
+    if adapter_dst.exists():
+        shutil.rmtree(adapter_dst)
+    shutil.copytree(adapter_src, adapter_dst)
+    if abs(scale - 1.0) < 1e-6:
+        return
+    st_path = adapter_dst / "adapter_model.safetensors"
+    tensors = load_file(str(st_path))
+    scaled = {}
+    for k, v in tensors.items():
+        if ".lora_B." in k:
+            scaled[k] = (v.float() * scale).to(v.dtype)
+        else:
+            scaled[k] = v
+    save_file(scaled, str(st_path))
+
+
+def train_variant(variant_name: str, real_rows, val_buckets: dict, model_path: str, out_dir: Path,
+                  gpu_id: int, arch_mode: str, base_val_commas: float, is_kaggle: bool,
                   load_barrier: threading.Barrier = None):
     vdir = out_dir / variant_name
     vdir.mkdir(parents=True, exist_ok=True)
@@ -902,7 +974,7 @@ def train_variant(variant_name: str, real_rows, tts_rows, val_rows, model_path: 
     if device == "cpu":
         torch.set_num_threads(6)
 
-    print(f"\n[{variant_name} on {device}] include_tts={include_tts}, dtype={dtype}", flush=True)
+    print(f"\n[{variant_name} on {device}] arch_mode={arch_mode}, dtype={dtype}", flush=True)
     with LOAD_LOCK:
         asr = Qwen3ASRModel.from_pretrained(
             str(model_path), dtype=dtype, device_map=device,
@@ -911,17 +983,39 @@ def train_variant(variant_name: str, real_rows, tts_rows, val_rows, model_path: 
     if load_barrier is not None:
         load_barrier.wait()
 
-    # Keep audio_plus_llm on BOTH v5 variants (#5: LLM learns minimal-pair disambiguation from context!)
-    target_regex = (
-        r"(audio_tower\.(layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|out_proj)|fc[12])|proj[12])"
-        r"|model\.layers\.(1[6-9]|2[0-7])\.self_attn\.(q_proj|k_proj|v_proj|o_proj))"
-    )
-    cfg = LoraConfig(
-        r=16, lora_alpha=32, lora_dropout=0.05, bias="none",
-        target_modules=target_regex,
-        rank_pattern={r".*model\.layers\..*": 8},
-        alpha_pattern={r".*model\.layers\..*": 16},
-    )
+    if arch_mode == "balanced_r16":
+        target_regex = (
+            r"(audio_tower\.(layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|out_proj)|fc[12])|proj[12])"
+            r"|model\.layers\.(1[6-9]|2[0-7])\.self_attn\.(q_proj|k_proj|v_proj|o_proj))"
+        )
+        cfg = LoraConfig(
+            r=16, lora_alpha=32, lora_dropout=0.06, bias="none",
+            target_modules=target_regex,
+            rank_pattern={r".*model\.layers\..*": 8},
+            alpha_pattern={r".*model\.layers\..*": 16},
+        )
+        audio_lr, llm_lr = 6.0e-5, 1.5e-5
+    else:
+        # deep_r24_mid_mlp: higher audio rank + mid/upper LLM attn (12..27) + upper LLM MLP (20..27)
+        target_regex = (
+            r"(audio_tower\.(layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|out_proj)|fc[12])|proj[12])"
+            r"|model\.layers\.(1[2-9]|2[0-7])\.self_attn\.(q_proj|k_proj|v_proj|o_proj)"
+            r"|model\.layers\.(2[0-7])\.mlp\.(gate_proj|up_proj|down_proj))"
+        )
+        cfg = LoraConfig(
+            r=24, lora_alpha=48, lora_dropout=0.06, bias="none",
+            target_modules=target_regex,
+            rank_pattern={
+                r".*model\.layers\..*\.self_attn\..*": 8,
+                r".*model\.layers\..*\.mlp\..*": 4,
+            },
+            alpha_pattern={
+                r".*model\.layers\..*\.self_attn\..*": 16,
+                r".*model\.layers\..*\.mlp\..*": 8,
+            },
+        )
+        audio_lr, llm_lr = 5.5e-5, 1.2e-5
+
     net = get_peft_model(asr.model.thinker, cfg)
     net.print_trainable_parameters()
 
@@ -931,31 +1025,34 @@ def train_variant(variant_name: str, real_rows, tts_rows, val_rows, model_path: 
     audio_params = [p for n, p in net.named_parameters() if p.requires_grad and "audio_tower" in n]
     llm_params = [p for n, p in net.named_parameters() if p.requires_grad and "audio_tower" not in n]
     param_groups = [
-        {"params": audio_params, "lr": AUDIO_LR, "peak_lr": AUDIO_LR},
-        {"params": llm_params, "lr": LLM_LR, "peak_lr": LLM_LR},
+        {"params": audio_params, "lr": audio_lr, "peak_lr": audio_lr},
+        {"params": llm_params, "lr": llm_lr, "peak_lr": llm_lr},
     ]
     all_params = audio_params + llm_params
     opt = torch.optim.AdamW(param_groups, weight_decay=WEIGHT_DECAY)
     use_fp16 = (device.startswith("cuda") and dtype == torch.float16)
     scaler = torch.amp.GradScaler("cuda", enabled=use_fp16, init_scale=128)
 
-    rng = random.Random(SEED + (31 if include_tts else 0))
-    np_rng = np.random.default_rng(SEED + (31 if include_tts else 0))
+    # CPU float32 EMA shadow weights (zero extra GPU VRAM!)
+    ema_shadow = {n: p.detach().cpu().float().clone() for n, p in net.named_parameters() if p.requires_grad}
+
+    seed_offset = 0 if arch_mode == "balanced_r16" else 47
+    rng = random.Random(SEED + seed_offset)
+    np_rng = np.random.default_rng(SEED + seed_offset)
     n_epochs = EPOCHS if is_kaggle else 1
     epoch_plans = [
-        build_epoch_rows(real_rows, tts_rows, ep, rng, include_tts) if is_kaggle else (list(real_rows) + (list(tts_rows[:1]) if include_tts else []))
+        build_epoch_rows(real_rows, ep, rng) if is_kaggle else list(real_rows)
         for ep in range(1, n_epochs + 1)
     ]
     eff_bs = 16 if is_kaggle else 2
     total_steps = sum(math.ceil(len(plan) / eff_bs) for plan in epoch_plans)
-    warmup_steps = max(1, int(total_steps * 0.05))
-    tts_counts = [sum(1 for r in p if r[4] == "VieNeu-TTS-Coding") for p in epoch_plans]
-    print(f"[{variant_name}] {n_epochs} epochs, clips/ep={[len(p) for p in epoch_plans]} (tts={tts_counts}), {total_steps} steps", flush=True)
+    warmup_steps = max(1, int(total_steps * 0.06))
+    print(f"[{variant_name}] {n_epochs} epochs, clips/ep={[len(p) for p in epoch_plans]}, {total_steps} steps, lr=({audio_lr},{llm_lr})", flush=True)
 
     start = time.monotonic()
     global_step, skipped = 0, 0
-    log, epoch_vals = [], {}
-    best_val_obj, best_epoch = 1e9, 0
+    log, candidates = [], {}
+    best_val_obj, best_tag = 1e9, ""
 
     for ep_idx, ep_rows in enumerate(epoch_plans, 1):
         print(f"\n[{variant_name}] === EPOCH {ep_idx}/{n_epochs} ===", flush=True)
@@ -974,8 +1071,11 @@ def train_variant(variant_name: str, real_rows, tts_rows, val_rows, model_path: 
                 mb = group[j:j + mb_sz]
                 j += mb_sz
                 x = training_batch(asr.processor, mb, device, dtype, rng, np_rng, do_aug=is_kaggle)
+                labels = x.pop("labels")
                 with torch.autocast("cuda", dtype=dtype, enabled=device.startswith("cuda")):
-                    loss = net(**x, use_cache=False).loss * (len(mb) / len(group))
+                    outputs = net(**x, use_cache=False)
+                    raw_loss = compute_smoothed_ce_loss(outputs.logits, labels, LABEL_SMOOTHING)
+                    loss = raw_loss * (len(mb) / len(group))
                 if not torch.isfinite(loss):
                     bad_mb = True
                     break
@@ -994,11 +1094,18 @@ def train_variant(variant_name: str, real_rows, tts_rows, val_rows, model_path: 
                 mult = global_step / warmup_steps
             else:
                 prog = (global_step - warmup_steps) / max(1, total_steps - warmup_steps)
-                mult = 0.10 + 0.90 * 0.5 * (1.0 + math.cos(math.pi * prog))
+                mult = 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * prog))
             for pg in opt.param_groups:
                 pg["lr"] = pg["peak_lr"] * mult
             scaler.step(opt)
             scaler.update()
+
+            # Update CPU EMA shadow weights (adaptive early ramp so step 1-50 don't cling to zero init)
+            eff_decay = min(EMA_DECAY, (1.0 + global_step) / (10.0 + global_step))
+            with torch.no_grad():
+                for n, p in net.named_parameters():
+                    if p.requires_grad:
+                        ema_shadow[n].mul_(eff_decay).add_(p.detach().cpu().float(), alpha=1.0 - eff_decay)
 
             log.append(dict(step=global_step, epoch=ep_idx, loss=round(total_loss, 4), lr=opt.param_groups[0]["lr"],
                             grad=float(norm) if torch.isfinite(norm) else None))
@@ -1010,40 +1117,97 @@ def train_variant(variant_name: str, real_rows, tts_rows, val_rows, model_path: 
         net.save_pretrained(ep_dir, save_embedding_layers=False)
         (vdir / "training.json").write_text(json.dumps(log), encoding="utf-8")
 
-        # STRICT REAL-SPEECH VAL SELECTION (#4, #7, #19)
         llm_backbone.gradient_checkpointing_disable()
         net.eval()
         asr.model.thinker = net.get_base_model()
-        print(f"[{variant_name}] --- REAL-SPEECH VAL EVAL EPOCH {ep_idx} ---", flush=True)
-        v_forced = eval_split(asr, val_rows, f"val_ep{ep_idx}_forced", vdir, language="English", context="")
-        v_auto = eval_split(asr, val_rows, f"val_ep{ep_idx}_auto", vdir, language=None, context="")
-        comma_ratio = v_auto["punct"]["commas_100w"] / max(1.0, base_val_commas)
-        val_obj = 0.45 * v_forced["sym_clean_wer"] + 0.55 * v_auto["sym_clean_wer"] + 0.04 * max(0.0, 0.75 - comma_ratio)
-        epoch_vals[f"epoch_{ep_idx}"] = dict(forced=v_forced, auto=v_auto, comma_ratio=round(comma_ratio, 3), val_obj=round(val_obj, 5))
-        print(f"  [{variant_name}] ep{ep_idx} real_val_obj={val_obj:.5f} (comma_ratio={comma_ratio:.2f}, best={best_val_obj:.5f})", flush=True)
+        tag = f"ep{ep_idx}"
+        print(f"[{variant_name}] --- MULTI-DOMAIN VAL EVAL {tag} ---", flush=True)
+        v_res = eval_multi_val(asr, val_buckets, tag, vdir, base_val_commas)
+        candidates[tag] = v_res
+        if v_res["val_obj"] < best_val_obj or not best_tag:
+            best_val_obj = v_res["val_obj"]
+            best_tag = tag
 
-        if val_obj < best_val_obj or best_epoch == 0:
-            best_val_obj = val_obj
-            best_epoch = ep_idx
-            best_dir = vdir / "adapter"
-            if best_dir.exists():
-                shutil.rmtree(best_dir)
-            shutil.copytree(ep_dir, best_dir)
+    # Save & evaluate final EMA weights!
+    saved_live = {n: p.detach().cpu().clone() for n, p in net.named_parameters() if p.requires_grad}
+    with torch.no_grad():
+        for n, p in net.named_parameters():
+            if p.requires_grad:
+                p.copy_(ema_shadow[n].to(device=p.device, dtype=p.dtype))
+    ema_dir = vdir / "adapter_ema"
+    net.save_pretrained(ema_dir, save_embedding_layers=False)
+    llm_backbone.gradient_checkpointing_disable()
+    net.eval()
+    asr.model.thinker = net.get_base_model()
+    print(f"[{variant_name}] --- MULTI-DOMAIN VAL EVAL ema ---", flush=True)
+    ema_res = eval_multi_val(asr, val_buckets, "ema", vdir, base_val_commas)
+    candidates["ema"] = ema_res
+    if ema_res["val_obj"] < best_val_obj:
+        best_val_obj = ema_res["val_obj"]
+        best_tag = "ema"
+
+    # Stage 2.5: Exact WiSE-FT base-interpolation sweep on the best candidate!
+    best_src = vdir / f"adapter_{best_tag}"
+    best_wise_scale = 1.0
+    if is_kaggle:
+        print(f"\n[{variant_name}] --- STAGE 2.5: WiSE-FT SWEEP ON {best_tag} ---", flush=True)
+        for wise_s in (0.80, 0.90):
+            tmp_dir = vdir / f"adapter_{best_tag}_s{int(wise_s*100)}"
+            scale_adapter_lora_b(best_src, tmp_dir, wise_s)
+            # Load scaled LoRA weights directly into live `net` for fast eval without reloading base model!
+            from safetensors.torch import load_file
+            scaled_sd = load_file(str(tmp_dir / "adapter_model.safetensors"))
+            matched = 0
+            with torch.no_grad():
+                for n, p in net.named_parameters():
+                    if not p.requires_grad:
+                        continue
+                    sk = n.replace(".default.", ".")
+                    if sk in scaled_sd:
+                        p.copy_(scaled_sd[sk].to(device=p.device, dtype=p.dtype))
+                        matched += 1
+                    elif n in scaled_sd:
+                        p.copy_(scaled_sd[n].to(device=p.device, dtype=p.dtype))
+                        matched += 1
+            assert matched == len(all_params), f"WiSE-FT load mismatch: {matched} vs {len(all_params)}"
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            wtag = f"{best_tag}_wise{int(wise_s*100)}"
+            w_res = eval_multi_val(asr, val_buckets, wtag, vdir, base_val_commas)
+            candidates[wtag] = w_res
+            if w_res["val_obj"] < best_val_obj:
+                best_val_obj = w_res["val_obj"]
+                best_wise_scale = wise_s
+
+    # Finalize winning adapter directory for this variant
+    final_dir = vdir / "adapter"
+    scale_adapter_lora_b(best_src, final_dir, best_wise_scale)
+    cfg_p = final_dir / "adapter_config.json"
+    acfg = json.loads(cfg_p.read_text(encoding="utf-8"))
+    acfg["base_model_name_or_path"] = BASE
+    acfg["task_type"] = "CAUSAL_LM"
+    cfg_p.write_text(json.dumps(acfg, indent=2) + "\n", encoding="utf-8")
 
     res = dict(
-        variant=variant_name, include_tts=include_tts, best_epoch=best_epoch,
-        best_val_obj=round(best_val_obj, 5), steps=global_step, skipped_steps=skipped,
+        variant=variant_name,
+        arch_mode=arch_mode,
+        best_checkpoint=best_tag,
+        best_wise_scale=best_wise_scale,
+        best_val_obj=round(best_val_obj, 5),
+        steps=global_step,
+        skipped_steps=skipped,
         trainable_parameters=sum(p.numel() for p in all_params),
         seconds=round(time.monotonic() - start, 1),
-        epoch_vals=epoch_vals,
+        candidates=candidates,
     )
     (vdir / "val_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
-    print(f"[{variant_name}] FINISHED in {res['seconds']}s | best_epoch={best_epoch} | real_val_obj={best_val_obj:.5f}", flush=True)
+    print(f"[{variant_name}] FINISHED in {res['seconds']}s | best={best_tag} (wise={best_wise_scale}) | val_obj={best_val_obj:.5f}", flush=True)
+    del net, opt, scaler, asr
+    if is_kaggle:
+        torch.cuda.empty_cache()
     return res
 
 
 def run_full_test_suite(asr, groups, label: str, out_dir: Path):
-    """Evaluate ALL 6 untouched test splits across real settings (#4, #5, #8, #9, #10)."""
     suite = {}
     for split_name in ("test_read_tlv", "test_read_multi", "test_conv", "test_coding", "test_spoken_prompts", "test_other_accents"):
         rows = groups.get(split_name, [])
@@ -1066,13 +1230,25 @@ def run_full_test_suite(asr, groups, label: str, out_dir: Path):
                 check_distractors=(split_name != "test_spoken_prompts"),
                 check_keywords=is_sp,
             )
-        # #8: Tail-silence stress check on test_conv (does +0.5s silence recover dropped tail words?)
         if split_name == "test_conv":
             suite[split_name]["auto_padded_tail_05s"] = eval_split(
                 asr, rows, f"{label}_{split_name}_pad05", out_dir,
                 language=None, context="", pad_tail_sec=0.5,
             )
     return suite
+
+
+def split_val_buckets(val_rows) -> dict:
+    buckets = dict(val_vn=[], val_conv=[], val_clean_tech=[])
+    for r in val_rows:
+        src = r[4]
+        if src == "Clean-Tech-Anchor":
+            buckets["val_clean_tech"].append(r)
+        elif src in ("EdAcc", "EdAcc-OtherL1", "EdAcc-CleanAnchor"):
+            buckets["val_conv"].append(r)
+        else:
+            buckets["val_vn"].append(r)
+    return buckets
 
 
 def main():
@@ -1090,88 +1266,82 @@ def main():
     if KAGGLE and args.data is None:
         assert torch.cuda.is_available()
         src = Path("/kaggle/input")
-        raw_parquet = next(src.rglob("vi_english17_v5_raw.parquet"))
+        raw_parquet = next(src.rglob("vi_english17_v6_raw.parquet"))
         model_path = str(next(p.parent for p in src.rglob("revision.txt") if p.read_text().strip() == REV))
         device, dtype, is_kaggle = "cuda:0", torch.float16, True
-        print("KAGGLE V5 on", torch.cuda.get_device_name(0), "x", torch.cuda.device_count(), flush=True)
+        print("KAGGLE V6 on", torch.cuda.get_device_name(0), "x", torch.cuda.device_count(), flush=True)
         for fn in ("teacher_whisper.json", "teacher_base_qwen.json"):
             hit = next(src.rglob(fn), None)
             if hit is not None and not (OUT / fn).exists():
                 shutil.copyfile(hit, OUT / fn)
                 print(f"[CACHE] Seeded {fn} from {hit}", flush=True)
     else:
-        raw_parquet = args.data or Path("data17_v5/vi_english17_v5_raw.parquet")
+        raw_parquet = args.data or Path("data17_v6/vi_english17_v6_raw.parquet")
         model_path = args.model or "model17"
         device, dtype, is_kaggle = "cpu", torch.float32, False
         torch.set_num_threads(6)
-        print("LOCAL CPU SMOKE TEST V5", flush=True)
+        print("LOCAL CPU SMOKE TEST V6", flush=True)
 
     if (raw_parquet.parent / "CREDITS.txt").exists():
         shutil.copyfile(raw_parquet.parent / "CREDITS.txt", OUT / "CREDITS.txt")
 
     groups, teacher_summary = run_teacher_fusion(raw_parquet, model_path, OUT, is_kaggle)
     if not is_kaggle:
+        # Keep representative slices from each split for fast CPU smoke test
         groups = {k: v[:2] for k, v in groups.items() if v}
 
-    print("\n=== BASELINE EVAL (VAL + 6 UNTOUCHED TEST SPLITS) ===", flush=True)
+    val_buckets = split_val_buckets(groups["val"])
+    print("Multi-domain val buckets:", {k: len(v) for k, v in val_buckets.items()}, flush=True)
+
+    print("\n=== BASELINE MULTI-VAL + 6 UNTOUCHED TEST SPLITS ===", flush=True)
     asr_base = Qwen3ASRModel.from_pretrained(
         model_path, dtype=dtype, device_map=device,
         attn_implementation="sdpa", max_new_tokens=220, max_inference_batch_size=8,
     )
-    base_val_forced = eval_split(asr_base, groups["val"], "base_val_forced", OUT, language="English", context="")
-    base_val_auto = eval_split(asr_base, groups["val"], "base_val_auto", OUT, language=None, context="")
-    base_val_commas = base_val_auto["punct"]["commas_100w"]
+    base_val = eval_multi_val(asr_base, val_buckets, "base", OUT, base_val_commas=7.52)
+    base_val_commas = base_val["val_vn"]["punct"]["commas_100w"] if "val_vn" in base_val else 7.52
     base_test = run_full_test_suite(asr_base, groups, "base", OUT)
     del asr_base
     if is_kaggle:
         torch.cuda.empty_cache()
 
-    # Stage 2: Parallel T4 x2 Ablation — v5_real_only (cuda:0) vs v5_real_plus_tts (cuda:1) (#4)
-    print("\n=== STAGE 2: PARALLEL V5 ABLATION (REAL-ONLY vs REAL + 10% VIENEU-TTS) ===", flush=True)
+    print("\n=== STAGE 2: PARALLEL V6 ABLATION (balanced_r16_ema vs deep_r24_mid_mlp_ema) ===", flush=True)
     if is_kaggle and torch.cuda.device_count() >= 2:
         errs = []
         results_box = {}
         barrier = threading.Barrier(2)
-        def run_var(vname, gid, inc_tts):
+        def run_var(vname, gid, mode):
             try:
                 torch.cuda.set_device(gid)
                 results_box[vname] = train_variant(
-                    vname, groups["train"], groups.get("train_tts", []), groups["val"],
-                    model_path, OUT, gid, inc_tts, base_val_commas, True, load_barrier=barrier,
+                    vname, groups["train"], val_buckets, model_path, OUT, gid, mode,
+                    base_val_commas, True, load_barrier=barrier,
                 )
             except Exception as ex:
                 errs.append((vname, ex)); raise
-        t0 = threading.Thread(target=run_var, args=("v5_real_only", 0, False))
-        t1 = threading.Thread(target=run_var, args=("v5_real_plus_tts", 1, True))
+        t0 = threading.Thread(target=run_var, args=("v6_balanced_r16", 0, "balanced_r16"))
+        t1 = threading.Thread(target=run_var, args=("v6_deep_r24_mlp", 1, "deep_r24_mid_mlp"))
         t0.start(); t1.start()
         t0.join(); t1.join()
         if errs:
             raise RuntimeError(f"Variant training failed: {errs}")
-        res_real, res_tts = results_box["v5_real_only"], results_box["v5_real_plus_tts"]
+        res_a, res_b = results_box["v6_balanced_r16"], results_box["v6_deep_r24_mlp"]
     else:
-        res_real = train_variant("v5_real_only", groups["train"], groups.get("train_tts", []), groups["val"], model_path, OUT, 0, False, base_val_commas, is_kaggle)
-        res_tts = train_variant("v5_real_plus_tts", groups["train"], groups.get("train_tts", []), groups["val"], model_path, OUT, 0, True, base_val_commas, is_kaggle)
+        res_a = train_variant("v6_balanced_r16", groups["train"], val_buckets, model_path, OUT, 0, "balanced_r16", base_val_commas, is_kaggle)
+        res_b = train_variant("v6_deep_r24_mlp", groups["train"], val_buckets, model_path, OUT, 0, "deep_r24_mid_mlp", base_val_commas, is_kaggle)
 
-    # STRICT REAL-SPEECH VAL GATING (#4): Keep TTS ONLY if real-speech val_obj improves or matches!
-    winner = res_tts if res_tts["best_val_obj"] <= res_real["best_val_obj"] else res_real
+    winner = res_b if res_b["best_val_obj"] < res_a["best_val_obj"] else res_a
     win_name = winner["variant"]
-    print(f"\n=== REAL-SPEECH VAL WINNER: {win_name} (real_only={res_real['best_val_obj']} vs real+10%tts={res_tts['best_val_obj']}) ===", flush=True)
+    print(f"\n=== MULTI-VAL WINNER: {win_name} (r16={res_a['best_val_obj']} vs deep_r24_mlp={res_b['best_val_obj']}) ===", flush=True)
 
-    best_src = OUT / win_name / "adapter"
     best_dst = OUT / "adapter"
     if best_dst.exists():
         shutil.rmtree(best_dst)
-    shutil.copytree(best_src, best_dst)
-    cfg_p = best_dst / "adapter_config.json"
-    acfg = json.loads(cfg_p.read_text(encoding="utf-8"))
-    acfg["base_model_name_or_path"] = BASE
-    acfg["task_type"] = "CAUSAL_LM"
-    cfg_p.write_text(json.dumps(acfg, indent=2) + "\n", encoding="utf-8")
+    shutil.copytree(OUT / win_name / "adapter", best_dst)
 
-    # Stage 3: Final untouched test evaluation of BOTH variants across all 6 splits!
-    print("\n=== STAGE 3: FINAL UNTOUCHED TEST SUITE (6 SPLITS x 3 MODES) ===", flush=True)
+    print("\n=== STAGE 3: FINAL UNTOUCHED TEST SUITE (BOTH V6 VARIANTS x 6 SPLITS) ===", flush=True)
     test_results = {}
-    for vname in (win_name, "v5_real_plus_tts" if win_name == "v5_real_only" else "v5_real_only"):
+    for vname in (win_name, "v6_deep_r24_mlp" if win_name == "v6_balanced_r16" else "v6_balanced_r16"):
         asr_t = Qwen3ASRModel.from_pretrained(
             model_path, dtype=dtype, device_map=device,
             attn_implementation="sdpa", max_new_tokens=220, max_inference_batch_size=8,
@@ -1179,28 +1349,26 @@ def main():
         wrapper = PeftModel.from_pretrained(asr_t.model.thinker, str(OUT / vname / "adapter"))
         asr_t.model.thinker = wrapper.get_base_model()
         asr_t.model.eval()
-        with wrapper.disable_adapter():
-            _ = asr_t.transcribe(audio=[(groups["val"][0][3], 16000)], language="English")
         test_results[vname] = run_full_test_suite(asr_t, groups, vname, OUT)
         del wrapper, asr_t
         if is_kaggle:
             torch.cuda.empty_cache()
 
     metrics = dict(
-        version="v5_peer_audit_complete",
+        version="v6_real_anchor_tech_wiseft",
         base=BASE,
         revision=REV,
         seed=SEED,
         teacher_summary=teacher_summary,
-        base_val=dict(forced=base_val_forced, auto=base_val_auto),
+        base_val=base_val,
         base_test=base_test,
-        ablation=dict(v5_real_only=res_real, v5_real_plus_tts=res_tts),
+        ablation=dict(v6_balanced_r16=res_a, v6_deep_r24_mlp=res_b),
         val_selected_winner=win_name,
         winner_test=test_results[win_name],
         all_variant_tests=test_results,
     )
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
-    print("\nFINISHED V5! Winner:", win_name, flush=True)
+    print("\nFINISHED V6! Winner:", win_name, flush=True)
 
 
 if __name__ == "__main__":

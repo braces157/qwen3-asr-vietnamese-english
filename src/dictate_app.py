@@ -1,4 +1,4 @@
-"""Local desktop English dictation app using Qwen3-ASR-1.7B + Vietnamese & Non-Native v5 LoRA.
+"""Local desktop English dictation app using Qwen3-ASR-1.7B + Vietnamese & Non-Native v6 LoRA.
 
 Loads weights from Hugging Face Hub on first run (or local paths via --base-model / --adapter).
 No audio is saved unless you explicitly click 'Save example'.
@@ -20,7 +20,7 @@ import soundfile as sf
 import soxr
 
 DEFAULT_BASE = "Qwen/Qwen3-ASR-1.7B"
-DEFAULT_ADAPTER = "braces157/qwen3-asr-1.7b-vietnamese-english-v5"
+DEFAULT_ADAPTER = "braces157/qwen3-asr-1.7b-vietnamese-english-v6"
 DEFAULT_CONTEXT = (
     "subagent, subagents, spin up a subagent, delegate, orchestrator, worktree, "
     "investigate the cause, root cause, reproduce, add a feature, refactor, wire up, "
@@ -86,14 +86,14 @@ class DictationApp:
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
 
-        self.status = tk.StringVar(value="Loading Qwen3-ASR-1.7B + v5 LoRA adapter…")
+        self.status = tk.StringVar(value="Loading Qwen3-ASR-1.7B + v6 LoRA adapter…")
         self.use_adapter = tk.BooleanVar(value=True)
         self.context = tk.StringVar(value=DEFAULT_CONTEXT)
 
         ttk.Label(frame, text="English Dictation (Qwen3-ASR 1.7B)", font=("Segoe UI", 16, "bold")).pack(anchor="w")
         self.choice = ttk.Checkbutton(
             frame,
-            text="Use Vietnamese & Non-Native v5 adapter (audio_tower + upper-LLM LoRA)",
+            text="Use Vietnamese & Non-Native v6 adapter (100% real-speech LoRA soup)",
             variable=self.use_adapter,
             state="disabled",
         )
@@ -218,7 +218,7 @@ class DictationApp:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Local desktop dictation app for Qwen3-ASR-1.7B v5.")
+    parser = argparse.ArgumentParser(description="Local desktop dictation app for Qwen3-ASR-1.7B v6.")
     parser.add_argument("--base-model", default=DEFAULT_BASE)
     parser.add_argument("--adapter", default=DEFAULT_ADAPTER)
     parser.add_argument("--save-dir", type=Path, default=Path("personal"))
